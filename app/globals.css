@@ -1,26 +1,24 @@
 @import "tailwindcss";
 
+/* Palet WYNNSEA (nuansa laut) — sama dengan portfolio ai-portfolio */
 @theme inline {
-  --color-background: #fff5f9;
-  --color-foreground: #4a1d36;
+  --color-background: #f5fafd;
+  --color-foreground: #2a5677;
 
-  /* Blush palette */
-  --color-ink: #4a1d36;
-  --color-ink-soft: #9b5f7e;
-  --color-ink-faint: #c99bb3;
-  --color-blush-50: #fff7fb;
-  --color-blush-100: #ffeaf3;
-  --color-blush-200: #ffd6e7;
-  --color-blush-300: #ffb8d4;
-  --color-blush-400: #ff8fbc;
-  --color-blush-500: #f45d9e;
-  --color-blush-600: #e03c84;
-  --color-lilac-200: #e9dcff;
-  --color-lilac-400: #b99cff;
-  --color-peach-200: #ffe1d2;
+  --color-ink: #2a5677; /* primary: biru laut lembut, teks utama */
+  --color-ink-soft: #4d7087; /* secondary: abu kebiruan, teks pendukung */
+  --color-ink-faint: #93adbf;
+  --color-sea-50: #f5fafd;
+  --color-sea-100: #eaf4fa; /* tertiary: buih laut */
+  --color-sea-200: #d6e8f2; /* line */
+  --color-sea-300: #a7d8f2; /* accent: biru soft cerah */
+  --color-sea-400: #5f9cc0;
+  --color-sea-500: #2a5677; /* primary */
+  --color-sea-600: #1f4560;
 
-  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-fredoka), ui-rounded, var(--font-jakarta), sans-serif;
+  --font-sans: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-young-serif), ui-serif, Georgia, serif;
+  --font-jp: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", "Noto Serif CJK JP", serif;
 }
 
 /* ── No visible scrollbars anywhere (scrolling still works) ── */
@@ -49,32 +47,48 @@ body {
 
 /* ── Backdrop ── */
 .booth-backdrop {
-  background-color: #fff5f9;
+  background-color: #f5fafd;
   background-image:
-    radial-gradient(60rem 40rem at -10% -10%, rgba(255, 184, 212, 0.55), transparent 60%),
-    radial-gradient(50rem 36rem at 110% 0%, rgba(233, 220, 255, 0.7), transparent 60%),
-    radial-gradient(44rem 30rem at 50% 115%, rgba(255, 225, 210, 0.65), transparent 60%);
+    radial-gradient(60rem 40rem at -10% -10%, rgba(167, 216, 242, 0.55), transparent 60%),
+    radial-gradient(50rem 36rem at 110% 0%, rgba(214, 232, 242, 0.9), transparent 60%),
+    radial-gradient(44rem 30rem at 50% 115%, rgba(167, 216, 242, 0.4), transparent 60%);
 }
 
-.booth-backdrop::before {
-  content: "";
+/* Ombak di dasar layar (motif WYNNSEA) */
+.booth-waves {
   position: fixed;
-  inset: 0;
+  inset: auto 0 0 0;
+  height: 7rem;
   pointer-events: none;
-  background-image: radial-gradient(rgba(244, 93, 158, 0.12) 1.2px, transparent 1.2px);
-  background-size: 22px 22px;
-  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.7), transparent 70%);
+  overflow: hidden;
+  opacity: 0.55;
 }
 
-/* Soft glass card */
+.booth-waves svg {
+  width: 200%;
+  height: 100%;
+  animation: wave-drift 22s linear infinite;
+}
+
+@keyframes wave-drift {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Liquid glass card */
 .glass-card {
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(255, 214, 231, 0.9);
+  background: linear-gradient(150deg, rgb(255 255 255 / 0.82), rgb(255 255 255 / 0.6));
+  border: 1px solid rgb(255 255 255 / 0.85);
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.9) inset,
-    0 12px 40px -12px rgba(224, 60, 132, 0.18);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    0 1px 2px rgb(42 86 119 / 0.05),
+    0 18px 40px -24px rgb(42 86 119 / 0.4);
+  backdrop-filter: blur(20px) saturate(170%);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
 }
 
 /* Fade the edges of horizontal scrollers so clipped items read as "more" */
@@ -161,7 +175,8 @@ body {
   .animate-float-soft,
   .animate-countdown-pop,
   .animate-strip-print,
-  .animate-drawer-in {
+  .animate-drawer-in,
+  .booth-waves svg {
     animation: none;
   }
 }

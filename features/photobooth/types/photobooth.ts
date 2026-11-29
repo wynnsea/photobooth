@@ -1,3 +1,5 @@
+import type { ChibiId } from "../lib/chibi-roster";
+
 export type BoothStage = "capture" | "customize";
 
 export type TimerOption = 0 | 3 | 5;
@@ -14,35 +16,19 @@ export type FilterId =
 
 export type LayoutId = "strip-4" | "strip-3" | "grid-4" | "polaroid-1";
 
-export type FrameId =
-  | "sakura-magical"
-  | "neko-dream"
-  | "idol-starlight"
-  | "sky-sailor"
-  | "anime-sweetheart"
-  | "bunny-picnic"
-  | "kitty-cafe"
-  | "teddy-hug"
-  | "panda-bamboo"
-  | "puppy-pals"
-  | "froggy-pond"
-  | "chick-sunny"
-  | "strawberry-milk"
-  | "cloud-nap"
-  | "ghostie-pastel"
-  | "mochi-party"
-  | "star-wish"
-  | "pink-gingham"
-  | "cream-studio"
-  | "film-35mm";
+export type FrameId = string;
 
-export type FrameCategory = "anime" | "cartoon" | "cute" | "classic";
+export type FrameCategory =
+  | "genshin"
+  | "haikyu"
+  | "spyfamily"
+  | "anime"
+  | "cartoon"
+  | "cute"
+  | "classic";
 
 export type CharacterId =
-  | "magical-girl"
-  | "neko-girl"
-  | "idol-girl"
-  | "sky-girl"
+  | ChibiId
   | "bunny"
   | "kitty"
   | "bear"
@@ -54,7 +40,10 @@ export type CharacterId =
   | "cloud"
   | "ghost"
   | "mochi"
-  | "star";
+  | "star"
+  | "bond"
+  | "volleyball"
+  | "peanut";
 
 export type FramePattern =
   | "none"
@@ -113,6 +102,10 @@ export interface FrameTheme {
   slotColor: string;
   textColor: string;
   accentColor: string;
+  /** Short "featuring" line shown under the frame name, e.g. "Anya, Loid, Yor". */
+  featuring?: string;
+  /** Draw a soft pill behind the caption for busy backgrounds. */
+  captionPill?: boolean;
   /** [footer-left, footer-right, top corner, side peek] — reused cyclically if shorter. */
   characters: CharacterId[];
 }

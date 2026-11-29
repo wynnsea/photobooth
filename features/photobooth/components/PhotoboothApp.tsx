@@ -17,6 +17,9 @@ import { CaptureFilmstrip } from "./CaptureFilmstrip";
 import { CustomizeStudio } from "./CustomizeStudio";
 import { GalleryDrawer } from "./GalleryDrawer";
 import { HeaderBar } from "./HeaderBar";
+import { HowToGuide } from "./HowToGuide";
+
+const HELP_SEEN_KEY = "kroma:help-seen";
 
 function formatTodayStamp(): string {
   const now = new Date();
@@ -30,13 +33,14 @@ export function PhotoboothApp() {
   const [stage, setStage] = useState<BoothStage>("capture");
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [savedStrips, setSavedStrips] = useState<SavedStripItem[]>([]);
 
   const storageAdapter = useMemo(() => new MemorySessionStorageAdapter(), []);
 
   const [customization, setCustomization] = useState<StripCustomization>({
     layoutId: "strip-4",
-    frameId: "sakura-magical",
+    frameId: "forger-family",
     filterId: "seoul-glow",
     stickerPackId: "sparkles",
     caption: "KROMA STUDIO",
@@ -54,6 +58,28 @@ export function PhotoboothApp() {
       );
     }, 0);
     return () => window.clearTimeout(timer);
+  }, []);
+
+  // Show the how-to guide automatically on the first visit.
+  useEffect(() => {
+    let seen = true;
+    try {
+      seen = window.localStorage.getItem(HELP_SEEN_KEY) === "1";
+    } catch {
+      seen = true;
+    }
+    if (seen) return;
+    const timer = window.setTimeout(() => setIsHelpOpen(true), 400);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const closeHelp = useCallback(() => {
+    setIsHelpOpen(false);
+    try {
+      window.localStorage.setItem(HELP_SEEN_KEY, "1");
+    } catch {
+      // Storage unavailable (private mode) — the guide simply shows again next time.
+    }
   }, []);
 
   const activeLayout = LAYOUT_MAP[customization.layoutId];
@@ -145,6 +171,7 @@ export function PhotoboothApp() {
         return;
       }
       event.preventDefault();
+      if (isHelpOpen || isGalleryOpen) return;
       if (capture.isCapturing) {
         capture.cancelSession();
       } else if (camera.status === "ready") {
@@ -154,12 +181,25 @@ export function PhotoboothApp() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [camera.status, capture, stage]);
+  }, [camera.status, capture, stage, isHelpOpen, isGalleryOpen]);
 
   const canCustomize = capture.filledCount > 0;
 
   return (
     <div className="booth-backdrop relative flex h-dvh flex-col overflow-hidden">
+      <div className="booth-waves" aria-hidden="true">
+        <svg viewBox="0 0 2880 120" preserveAspectRatio="none">
+          <path
+            d="M0 60 C 240 20 480 20 720 60 S 1200 100 1440 60 S 1920 20 2160 60 S 2640 100 2880 60 V120 H0 Z"
+            fill="#D6E8F2"
+          />
+          <path
+            d="M0 85 C 240 55 480 55 720 85 S 1200 115 1440 85 S 1920 55 2160 85 S 2640 115 2880 85 V120 H0 Z"
+            fill="#A7D8F2"
+            opacity="0.6"
+          />
+        </svg>
+      </div>
       <HeaderBar
         stage={stage}
         canCustomize={canCustomize}
@@ -171,6 +211,7 @@ export function PhotoboothApp() {
         }}
         onToggleSound={() => setSoundEnabled((prev) => !prev)}
         onOpenGallery={() => setIsGalleryOpen(true)}
+        onOpenHelp={() => setIsHelpOpen(true)}
       />
 
       <main className="relative mx-auto w-full max-w-7xl min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-3 sm:px-6 lg:overflow-hidden lg:pb-6">
@@ -235,6 +276,8 @@ export function PhotoboothApp() {
           />
         )}
       </main>
+
+      <HowToGuide isOpen={isHelpOpen} onClose={closeHelp} />
 
       <GalleryDrawer
         isOpen={isGalleryOpen}

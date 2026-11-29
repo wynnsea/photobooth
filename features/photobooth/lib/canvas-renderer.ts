@@ -1,5 +1,5 @@
 import { FILTER_MAP } from "../constants/filters";
-import { FRAME_MAP } from "../constants/frames";
+import { FRAME_MAP, FRAME_THEMES } from "../constants/frames";
 import { LAYOUT_MAP } from "../constants/layouts";
 import type {
   CapturedShot,
@@ -444,7 +444,7 @@ export async function renderPhotoStrip(
   options: RenderOptions = {},
 ): Promise<HTMLCanvasElement> {
   const layout = LAYOUT_MAP[customization.layoutId];
-  const frame = FRAME_MAP[customization.frameId] ?? FRAME_MAP["sakura-magical"];
+  const frame = FRAME_MAP[customization.frameId] ?? FRAME_THEMES[0];
   const filter = FILTER_MAP[customization.filterId];
   const scale = options.scale ?? 1;
 
@@ -478,7 +478,7 @@ export async function renderPhotoStrip(
 
     // White photo mat + soft shadow
     ctx.save();
-    ctx.shadowColor = "rgba(120, 40, 80, 0.16)";
+    ctx.shadowColor = "rgba(42, 86, 119, 0.16)";
     ctx.shadowBlur = 18;
     ctx.shadowOffsetY = 6;
     ctx.fillStyle = frame.slotColor;
@@ -519,15 +519,15 @@ export async function renderPhotoStrip(
       }
     } else {
       const placeholder = ctx.createLinearGradient(slot.x, slot.y, slot.x + slot.width, slot.y + slot.height);
-      placeholder.addColorStop(0, "#FFF1F6");
-      placeholder.addColorStop(1, "#FBE3EE");
+      placeholder.addColorStop(0, "#F5FAFD");
+      placeholder.addColorStop(1, "#D6E8F2");
       ctx.fillStyle = frame.pattern === "film" ? "#241A1E" : placeholder;
       ctx.fillRect(slot.x, slot.y, slot.width, slot.height);
-      ctx.fillStyle = frame.pattern === "film" ? "rgba(255,217,230,0.35)" : "rgba(219, 39, 119, 0.35)";
+      ctx.fillStyle = frame.pattern === "film" ? "rgba(255,217,230,0.35)" : "rgba(42, 86, 119, 0.35)";
       ctx.font = `600 26px ${getDisplayFontFamily()}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(`♡ ${index + 1}`, slot.x + slot.width / 2, slot.y + slot.height / 2);
+      ctx.fillText(`Foto ${index + 1}`, slot.x + slot.width / 2, slot.y + slot.height / 2);
     }
 
     ctx.restore();
@@ -550,6 +550,19 @@ export async function renderPhotoStrip(
 
   const trimmedCaption = customization.caption.trim();
   const hasCaption = trimmedCaption.length > 0;
+  const hasDate = customization.showDate && customization.dateText.trim().length > 0;
+
+  if (frame.captionPill && (hasCaption || hasDate)) {
+    const pillW = textWidth + 24;
+    const pillH = layout.footerHeight * (hasCaption && hasDate ? 0.56 : 0.38);
+    const pillY = footerTop + layout.footerHeight * (hasCaption ? 0.2 : 0.27);
+    ctx.save();
+    ctx.globalAlpha = 0.92;
+    ctx.fillStyle = frame.slotColor;
+    drawRoundedRectPath(ctx, centerX - pillW / 2, pillY, pillW, pillH, pillH / 2.4);
+    ctx.fill();
+    ctx.restore();
+  }
 
   if (hasCaption) {
     const maxSize = layout.id === "polaroid-1" ? 46 : layout.id === "grid-4" ? 44 : 36;

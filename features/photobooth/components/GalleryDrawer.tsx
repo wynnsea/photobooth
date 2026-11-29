@@ -34,19 +34,19 @@ export function GalleryDrawer({
       onClick={onClose}
     >
       <div
-        className="animate-drawer-in flex h-full w-full max-w-md flex-col bg-blush-50/95 shadow-2xl shadow-blush-500/20 backdrop-blur-xl sm:rounded-l-[32px]"
+        className="animate-drawer-in flex h-full w-full max-w-md flex-col bg-sea-50/95 shadow-2xl shadow-sea-500/20 backdrop-blur-xl sm:rounded-l-[32px]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex shrink-0 items-center justify-between px-5 pb-3 pt-5">
           <div>
             <h2 className="font-display text-xl font-medium text-ink">Galeri kamu</h2>
-            <p className="text-xs text-ink-soft">Tersimpan di sesi browser ini aja ♡</p>
+            <p className="text-xs text-ink-soft">Hilang kalau halaman ditutup, jadi download yang kamu suka.</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup galeri"
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-ink-soft shadow-sm transition hover:text-blush-600"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-ink-soft shadow-sm transition hover:text-sea-600"
           >
             <XIcon className="h-4 w-4" />
           </button>
@@ -55,12 +55,12 @@ export function GalleryDrawer({
         <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">
           {items.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center text-center">
-              <div className="animate-float-soft flex h-16 w-16 items-center justify-center rounded-3xl bg-white text-blush-400 shadow-lg shadow-blush-500/15">
+              <div className="animate-float-soft flex h-16 w-16 items-center justify-center rounded-3xl bg-white text-sea-400 shadow-lg shadow-sea-500/15">
                 <GalleryIcon className="h-7 w-7" />
               </div>
               <p className="mt-4 font-display text-lg font-medium text-ink">Masih kosong nih</p>
               <p className="mt-1 max-w-xs text-xs text-ink-soft">
-                Foto dulu, terus klik &ldquo;Simpan&rdquo; di halaman Hias biar strip kamu muncul di sini.
+                Setelah memilih frame, tekan &ldquo;Simpan ke galeri&rdquo; supaya fotomu muncul di sini.
               </p>
             </div>
           ) : (
@@ -68,9 +68,9 @@ export function GalleryDrawer({
               {items.map((item) => (
                 <div
                   key={item.id}
-                  className="group flex flex-col rounded-3xl bg-white p-2 shadow-sm ring-1 ring-blush-100"
+                  className="group flex flex-col rounded-3xl bg-white p-2 shadow-sm ring-1 ring-sea-100"
                 >
-                  <div className="aspect-[3/4] w-full overflow-hidden rounded-2xl bg-blush-50">
+                  <div className="aspect-[3/4] w-full overflow-hidden rounded-2xl bg-sea-50">
                     <img
                       src={item.dataUrl}
                       alt={item.caption || "Photo strip tersimpan"}
@@ -89,7 +89,7 @@ export function GalleryDrawer({
                         type="button"
                         onClick={() => triggerDownload(item)}
                         title="Download PNG"
-                        className="flex h-7 w-7 items-center justify-center rounded-full bg-blush-100 text-blush-600 transition hover:bg-blush-500 hover:text-white"
+                        className="flex h-7 w-7 items-center justify-center rounded-full bg-sea-100 text-sea-600 transition hover:bg-sea-500 hover:text-white"
                       >
                         <DownloadIcon className="h-3.5 w-3.5" />
                       </button>
@@ -97,7 +97,7 @@ export function GalleryDrawer({
                         type="button"
                         onClick={() => onRemoveItem(item.id)}
                         title="Hapus"
-                        className="flex h-7 w-7 items-center justify-center rounded-full text-ink-faint transition hover:bg-blush-50 hover:text-blush-600"
+                        className="flex h-7 w-7 items-center justify-center rounded-full text-ink-faint transition hover:bg-sea-50 hover:text-sea-600"
                       >
                         <TrashIcon className="h-3.5 w-3.5" />
                       </button>

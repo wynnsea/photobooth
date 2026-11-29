@@ -1,4 +1,6 @@
 import type { CharacterId } from "../types/photobooth";
+import { drawChibi, type ChibiSpec } from "./chibi-art";
+import { CHIBI_ROSTER, type ChibiId } from "./chibi-roster";
 
 /**
  * Original chibi character stickers drawn with Canvas 2D paths.
@@ -11,7 +13,6 @@ type Drawer = (ctx: Ctx) => void;
 
 const OUTLINE = "#5A3448";
 const BLUSH = "rgba(255, 128, 160, 0.55)";
-const SKIN = "#FFE9DE";
 
 function ellipse(
   ctx: Ctx,
@@ -112,164 +113,6 @@ function bow(ctx: Ctx, x: number, y: number, s: number, color: string) {
   }
   ellipse(ctx, 0, 0, s * 0.22, s * 0.26, color);
   ctx.restore();
-}
-
-// ── Anime girls ──────────────────────────────────────────
-
-interface AnimeGirlStyle {
-  hair: string;
-  hairShade: string;
-  eye: string;
-  eyeDeep: string;
-  hairstyle: "twintail" | "catear" | "buns" | "long";
-  accessory: "star" | "bow" | "flower" | "none";
-  accessoryColor: string;
-}
-
-function animeEye(ctx: Ctx, x: number, y: number, style: AnimeGirlStyle, flip: number) {
-  ellipse(ctx, x, y, 0.072, 0.088, "#FFFFFF", false);
-  const grad = ctx.createLinearGradient(0, y - 0.08, 0, y + 0.08);
-  grad.addColorStop(0, style.eyeDeep);
-  grad.addColorStop(1, style.eye);
-  ctx.beginPath();
-  ctx.ellipse(x, y + 0.006, 0.06, 0.08, 0, 0, Math.PI * 2);
-  ctx.fillStyle = grad;
-  ctx.fill();
-  ellipse(ctx, x, y + 0.012, 0.03, 0.042, "#2A1430", false);
-  ellipse(ctx, x + 0.022 * flip, y - 0.03, 0.024, 0.024, "#FFFFFF", false);
-  ellipse(ctx, x - 0.02 * flip, y + 0.04, 0.011, 0.011, "#FFFFFF", false);
-
-  // Upper lash line with a little outer flick
-  ctx.save();
-  ctx.lineWidth = 0.024;
-  ctx.strokeStyle = "#3A1A2E";
-  ctx.beginPath();
-  ctx.ellipse(x, y + 0.004, 0.074, 0.088, 0, Math.PI * 1.08, Math.PI * 1.92);
-  ctx.stroke();
-  ctx.beginPath();
-  const ox = x + 0.072 * flip;
-  ctx.moveTo(ox - 0.006 * flip, y - 0.03);
-  ctx.lineTo(ox + 0.026 * flip, y - 0.05);
-  ctx.stroke();
-  ctx.restore();
-}
-
-function drawAnimeGirl(ctx: Ctx, style: AnimeGirlStyle) {
-  const { hair, hairShade } = style;
-
-  // Back hair & silhouettes
-  if (style.hairstyle === "twintail") {
-    for (const side of [-1, 1]) {
-      ellipse(ctx, side * 0.38, 0.14, 0.11, 0.27, hair, true, side * 0.22);
-      ellipse(ctx, side * 0.31, -0.13, 0.05, 0.05, style.accessoryColor);
-    }
-  } else if (style.hairstyle === "long") {
-    ctx.beginPath();
-    ctx.moveTo(-0.37, -0.05);
-    ctx.lineTo(-0.4, 0.38);
-    ctx.quadraticCurveTo(-0.3, 0.46, -0.18, 0.4);
-    ctx.lineTo(0.18, 0.4);
-    ctx.quadraticCurveTo(0.3, 0.46, 0.4, 0.38);
-    ctx.lineTo(0.37, -0.05);
-    ctx.closePath();
-    fillStroke(ctx, hairShade);
-  } else if (style.hairstyle === "buns") {
-    for (const side of [-1, 1]) {
-      ellipse(ctx, side * 0.25, -0.32, 0.12, 0.12, hair);
-      ellipse(ctx, side * 0.27, -0.35, 0.04, 0.03, "rgba(255,255,255,0.55)", false);
-    }
-  } else if (style.hairstyle === "catear") {
-    for (const side of [-1, 1]) {
-      ctx.beginPath();
-      ctx.moveTo(side * 0.34, -0.15);
-      ctx.lineTo(side * 0.3, -0.48);
-      ctx.lineTo(side * 0.08, -0.32);
-      ctx.closePath();
-      fillStroke(ctx, hair);
-      ctx.beginPath();
-      ctx.moveTo(side * 0.29, -0.21);
-      ctx.lineTo(side * 0.27, -0.4);
-      ctx.lineTo(side * 0.14, -0.31);
-      ctx.closePath();
-      fillStroke(ctx, "#FFC2D6", false);
-    }
-  }
-
-  ellipse(ctx, 0, -0.02, 0.37, 0.36, hair);
-  if (style.hairstyle === "catear" || style.hairstyle === "long") {
-    // side hair falling past the cheeks
-    for (const side of [-1, 1]) {
-      ctx.beginPath();
-      ctx.moveTo(side * 0.37, -0.02);
-      ctx.quadraticCurveTo(side * 0.4, 0.22, side * 0.3, 0.34);
-      ctx.lineTo(side * 0.22, 0.2);
-      ctx.closePath();
-      fillStroke(ctx, hair);
-    }
-  }
-
-  // Face
-  ellipse(ctx, 0, 0.07, 0.3, 0.28, SKIN);
-
-  // Fringe with pointed strands
-  ctx.beginPath();
-  ctx.moveTo(-0.37, -0.02);
-  ctx.ellipse(0, -0.02, 0.37, 0.36, 0, Math.PI, Math.PI * 2);
-  ctx.lineTo(0.35, 0.18);
-  ctx.quadraticCurveTo(0.31, 0.1, 0.27, 0.03);
-  const strands: [number, number][] = [
-    [0.17, -0.08],
-    [0.08, 0.05],
-    [0.0, -0.1],
-    [-0.08, 0.05],
-    [-0.17, -0.08],
-    [-0.27, 0.03],
-  ];
-  let px = 0.27;
-  let py = 0.03;
-  for (const [nx, ny] of strands) {
-    const isValley = ny < py;
-    const cx = isValley ? px - 0.01 : nx + 0.04;
-    const cy = isValley ? (py + ny) / 2 : ny - 0.06;
-    ctx.quadraticCurveTo(cx, cy, nx, ny);
-    px = nx;
-    py = ny;
-  }
-  ctx.quadraticCurveTo(-0.31, 0.1, -0.35, 0.18);
-  ctx.closePath();
-  fillStroke(ctx, hair);
-
-  // Hair shine
-  ctx.save();
-  ctx.strokeStyle = "rgba(255,255,255,0.6)";
-  ctx.lineWidth = 0.03;
-  ctx.lineCap = "round";
-  ctx.beginPath();
-  ctx.ellipse(0, -0.04, 0.26, 0.24, 0, Math.PI * 1.15, Math.PI * 1.45);
-  ctx.stroke();
-  ctx.restore();
-
-  animeEye(ctx, -0.125, 0.12, style, -1);
-  animeEye(ctx, 0.125, 0.12, style, 1);
-
-  blush(ctx, 0.22, 0.2, 0.06, 0.032);
-  openMouth(ctx, 0.245, 0.032);
-
-  if (style.accessory === "star") {
-    starPath(ctx, 0.25, -0.22, 0.085, 0.04);
-    fillStroke(ctx, style.accessoryColor);
-  } else if (style.accessory === "bow") {
-    bow(ctx, 0.0, -0.36, 0.12, style.accessoryColor);
-  } else if (style.accessory === "flower") {
-    ctx.save();
-    ctx.translate(-0.26, -0.2);
-    for (let i = 0; i < 5; i++) {
-      ctx.rotate((Math.PI * 2) / 5);
-      ellipse(ctx, 0, -0.045, 0.032, 0.045, style.accessoryColor);
-    }
-    ellipse(ctx, 0, 0, 0.025, 0.025, "#FFE066");
-    ctx.restore();
-  }
 }
 
 // ── Animals & friends ────────────────────────────────────
@@ -505,47 +348,94 @@ const drawStar: Drawer = (ctx) => {
   smile(ctx, 0.11, 0.03);
 };
 
+const drawBond: Drawer = (ctx) => {
+  // Big fluffy white dog with droopy ears
+  ctx.beginPath();
+  const puffs = 11;
+  for (let i = 0; i <= puffs; i++) {
+    const a = (Math.PI * 2 * i) / puffs;
+    const r = 0.36 + (i % 2 ? 0.03 : 0);
+    const x = Math.cos(a) * r;
+    const y = 0.05 + Math.sin(a) * r * 0.92;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.quadraticCurveTo(Math.cos(a - 0.3) * 0.44, 0.05 + Math.sin(a - 0.3) * 0.42, x, y);
+  }
+  ctx.closePath();
+  fillStroke(ctx, "#FFFFFF");
+  for (const side of [-1, 1]) ellipse(ctx, side * 0.3, 0.02, 0.1, 0.2, "#F1ECE6", true, side * 0.25);
+  ellipse(ctx, -0.13, -0.02, 0.07, 0.06, "#F1E6DA", false);
+  for (const side of [-1, 1]) {
+    ctx.save();
+    ctx.lineWidth = 0.022;
+    ctx.beginPath();
+    ctx.arc(side * 0.12, 0.02, 0.04, Math.PI * 0.1, Math.PI * 0.9);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ellipse(ctx, 0, 0.12, 0.06, 0.042, "#2A2430", false);
+  ellipse(ctx, 0.015, 0.105, 0.015, 0.01, "#FFFFFF", false);
+  catMouth(ctx, 0.18, 0.045);
+  ctx.beginPath();
+  ctx.ellipse(0, 0.22, 0.035, 0.05, 0, 0, Math.PI);
+  fillStroke(ctx, "#FF8FA8");
+  blush(ctx, 0.15, 0.22);
+};
+
+const drawVolleyball: Drawer = (ctx) => {
+  ellipse(ctx, 0, 0, 0.4, 0.4, "#FFFFFF");
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(0, 0, 0.4, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.fillStyle = "#FFD23F";
+  ctx.beginPath();
+  ctx.ellipse(-0.25, -0.2, 0.45, 0.18, 0.7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#2E6BD8";
+  ctx.beginPath();
+  ctx.ellipse(0.28, 0.18, 0.45, 0.17, 0.7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  ctx.beginPath();
+  ctx.arc(0, 0, 0.4, 0, Math.PI * 2);
+  ctx.stroke();
+  dotEyes(ctx, 0.0, 0.11, 0.03);
+  blush(ctx, 0.08, 0.2, 0.05, 0.03);
+  smile(ctx, 0.05, 0.035);
+};
+
+const drawPeanut: Drawer = (ctx) => {
+  ctx.save();
+  ctx.rotate(-0.35);
+  ctx.beginPath();
+  ctx.ellipse(0, -0.17, 0.2, 0.2, 0, Math.PI * 0.8, Math.PI * 2.2);
+  ctx.ellipse(0, 0.17, 0.21, 0.21, 0, Math.PI * 1.8, Math.PI * 3.2);
+  ctx.closePath();
+  fillStroke(ctx, "#E8C48E");
+  ctx.fillStyle = "rgba(160, 110, 50, 0.35)";
+  for (const [x, y] of [[-0.08, -0.25], [0.07, -0.12], [-0.06, 0.12], [0.08, 0.24], [0.0, -0.32]]) {
+    ctx.beginPath();
+    ctx.arc(x, y, 0.018, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  dotEyes(ctx, 0.15, 0.08, 0.026);
+  blush(ctx, 0.22, 0.14, 0.045, 0.028);
+  catMouth(ctx, 0.22, 0.035);
+  ctx.restore();
+};
+
+const chibiDrawers = Object.fromEntries(
+  (Object.keys(CHIBI_ROSTER) as ChibiId[]).map((id) => [
+    id,
+    (ctx: Ctx) => drawChibi(ctx, CHIBI_ROSTER[id] as ChibiSpec),
+  ]),
+) as Record<ChibiId, Drawer>;
+
 const DRAWERS: Record<CharacterId, Drawer> = {
-  "magical-girl": (ctx) =>
-    drawAnimeGirl(ctx, {
-      hair: "#FF9FC4",
-      hairShade: "#F27AAA",
-      eye: "#FF7DB0",
-      eyeDeep: "#B0306D",
-      hairstyle: "twintail",
-      accessory: "star",
-      accessoryColor: "#FFE066",
-    }),
-  "neko-girl": (ctx) =>
-    drawAnimeGirl(ctx, {
-      hair: "#C9B3FF",
-      hairShade: "#A88BF0",
-      eye: "#B794F6",
-      eyeDeep: "#5B3AA6",
-      hairstyle: "catear",
-      accessory: "bow",
-      accessoryColor: "#FF8FB5",
-    }),
-  "idol-girl": (ctx) =>
-    drawAnimeGirl(ctx, {
-      hair: "#FFD9A0",
-      hairShade: "#F5BF73",
-      eye: "#FF8FA3",
-      eyeDeep: "#A8324F",
-      hairstyle: "buns",
-      accessory: "bow",
-      accessoryColor: "#FF6F9C",
-    }),
-  "sky-girl": (ctx) =>
-    drawAnimeGirl(ctx, {
-      hair: "#9CC8FF",
-      hairShade: "#73A9F0",
-      eye: "#6FB2FF",
-      eyeDeep: "#264F9E",
-      hairstyle: "long",
-      accessory: "flower",
-      accessoryColor: "#FFB3CF",
-    }),
+  ...chibiDrawers,
+  bond: drawBond,
+  volleyball: drawVolleyball,
+  peanut: drawPeanut,
   bunny: drawBunny,
   kitty: drawKitty,
   bear: drawBear,
@@ -567,7 +457,7 @@ function buildSticker(id: CharacterId, px: number): HTMLCanvasElement {
   const cached = stickerCache.get(key);
   if (cached) return cached;
 
-  const pad = Math.ceil(px * 0.12);
+  const pad = Math.ceil(px * 0.16);
   const dim = px + pad * 2;
 
   const art = document.createElement("canvas");
@@ -629,7 +519,7 @@ export function drawCharacterSticker(
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(rotation);
-  ctx.shadowColor = "rgba(120, 40, 80, 0.18)";
+  ctx.shadowColor = "rgba(42, 86, 119, 0.2)";
   ctx.shadowBlur = size * 0.08;
   ctx.shadowOffsetY = size * 0.03;
   ctx.drawImage(sticker, -logical / 2, -logical / 2, logical, logical);

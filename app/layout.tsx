@@ -1,13 +1,20 @@
 import type { Metadata, Viewport } from "next";
-import { Fredoka, Plus_Jakarta_Sans } from "next/font/google";
+import { Fredoka, Inter_Tight, Young_Serif } from "next/font/google";
 import "./globals.css";
 
-const jakartaSans = Plus_Jakarta_Sans({
-  variable: "--font-jakarta",
+// Font ekosistem WYNNSEA (sama dengan portfolio): Inter Tight untuk UI, Young Serif untuk judul.
+const interTight = Inter_Tight({
+  variable: "--font-inter-tight",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
 });
 
+const youngSerif = Young_Serif({
+  variable: "--font-young-serif",
+  subsets: ["latin"],
+  weight: "400",
+});
+
+// Fredoka hanya dipakai untuk caption di dalam photo strip (canvas).
 const fredoka = Fredoka({
   variable: "--font-fredoka",
   subsets: ["latin"],
@@ -15,22 +22,22 @@ const fredoka = Fredoka({
 });
 
 export const metadata: Metadata = {
-  title: "KROMA — Cute Web Photobooth",
+  title: "KROMA Photobooth — by WYNNSEA",
   description:
-    "Photobooth online yang lucu: filter kamera live, frame karakter anime & kartun, dan export PNG instan.",
+    "Photobooth online gratis dari WYNNSEA: foto pakai kamera, pilih frame karakter chibi favoritmu, lalu download.",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#FFF5F9",
+  themeColor: "#F5FAFD",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="id"
-      className={`${jakartaSans.variable} ${fredoka.variable} h-full antialiased`}
+      className={`${interTight.variable} ${youngSerif.variable} ${fredoka.variable} h-full antialiased`}
     >
-      <body className="h-full overflow-hidden bg-background font-sans text-ink selection:bg-blush-200 selection:text-ink">
+      <body className="h-full overflow-hidden bg-background font-sans text-ink selection:bg-sea-500 selection:text-white">
         {children}
       </body>
     </html>

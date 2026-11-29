@@ -2,13 +2,182 @@ import type { FrameCategory, FrameId, FrameTheme } from "../types/photobooth";
 
 export const FRAME_CATEGORIES: { id: FrameCategory | "all"; label: string }[] = [
   { id: "all", label: "Semua" },
-  { id: "anime", label: "Anime" },
-  { id: "cartoon", label: "Kartun" },
+  { id: "genshin", label: "Genshin" },
+  { id: "haikyu", label: "Haikyu!!" },
+  { id: "spyfamily", label: "Spy×Family" },
+  { id: "anime", label: "Anime lain" },
+  { id: "cartoon", label: "Hewan lucu" },
   { id: "cute", label: "Cute" },
-  { id: "classic", label: "Classic" },
+  { id: "classic", label: "Polos" },
+];
+
+type FrameInput = Omit<FrameTheme, "slotColor" | "borderColor"> &
+  Partial<Pick<FrameTheme, "slotColor" | "borderColor">>;
+
+const f = (frame: FrameInput): FrameTheme => ({
+  slotColor: "#FFFFFF",
+  borderColor: frame.accentColor,
+  ...frame,
+});
+
+const FANDOM_FRAMES: FrameTheme[] = [
+  // ── Genshin Impact ──
+  f({
+    id: "teyvat-trip", name: "Teyvat Trip", category: "genshin",
+    featuring: "Paimon, Klee, Hu Tao, Nahida",
+    background: "#FFF9EC", gradientStops: ["#FFF9EC", "#FDEFC8", "#DCEBFA"],
+    pattern: "stars", patternColor: "rgba(214, 170, 60, 0.45)",
+    textColor: "#5A4A1E", accentColor: "#D4A23A",
+    characters: ["paimon", "klee", "hu-tao", "nahida"],
+  }),
+  f({
+    id: "spark-knight", name: "Spark Knight", category: "genshin",
+    featuring: "Klee & Paimon",
+    background: "#FFF3EC", gradientStops: ["#FFF3EC", "#FFD9CF", "#FFC2B8"],
+    pattern: "dots", patternColor: "rgba(200, 52, 59, 0.16)",
+    textColor: "#8E1F27", accentColor: "#C8343B",
+    characters: ["klee", "paimon", "klee", "star"],
+  }),
+  f({
+    id: "wangsheng-parlor", name: "Wangsheng Parlor", category: "genshin",
+    featuring: "Hu Tao",
+    background: "#3A1F22", gradientStops: ["#3A1F22", "#5A2A2E", "#7A3536"],
+    pattern: "sakura", patternColor: "rgba(216, 51, 63, 0.4)",
+    slotColor: "#FFF4EC", textColor: "#FBE3C8", accentColor: "#E2B33C",
+    characters: ["hu-tao", "ghost", "ghost", "hu-tao"],
+  }),
+  f({
+    id: "sumeru-dream", name: "Sumeru Dream", category: "genshin",
+    featuring: "Nahida & Paimon",
+    background: "#F4FBEF", gradientStops: ["#F4FBEF", "#DDF2D2", "#CFEBD9"],
+    pattern: "stars", patternColor: "rgba(110, 180, 80, 0.45)",
+    textColor: "#2E5E22", accentColor: "#5FAE4A",
+    characters: ["nahida", "paimon", "nahida", "frog"],
+  }),
+  f({
+    id: "mondstadt-breeze", name: "Mondstadt Breeze", category: "genshin",
+    featuring: "Venti & Paimon",
+    background: "#EEFAFB", gradientStops: ["#EEFAFB", "#D3F0F2", "#E3F1FF"],
+    pattern: "clouds", patternColor: "rgba(255, 255, 255, 0.95)",
+    textColor: "#1C5A5E", accentColor: "#3FC1C9",
+    characters: ["venti", "paimon", "venti", "cloud"],
+  }),
+
+  // ── Haikyu!! ──
+  f({
+    id: "karasuno-duo", name: "Karasuno Duo", category: "haikyu",
+    featuring: "Hinata & Kageyama",
+    background: "#2A2A30", gradientStops: ["#2E2E35", "#1F1F24"],
+    pattern: "stripes", patternColor: "rgba(255, 138, 42, 0.16)",
+    textColor: "#FFB46B", accentColor: "#FF8A2A",
+    characters: ["hinata", "kageyama", "volleyball", "hinata"],
+  }),
+  f({
+    id: "nekoma-cat", name: "Nekoma Cat", category: "haikyu",
+    featuring: "Kenma",
+    background: "#FFF1F1", gradientStops: ["#FFF1F1", "#FFD6D6", "#FFC4C4"],
+    pattern: "dots", patternColor: "rgba(200, 16, 46, 0.14)",
+    textColor: "#8A0B20", accentColor: "#C8102E",
+    characters: ["kenma", "kitty", "volleyball", "kenma"],
+  }),
+  f({
+    id: "hey-hey-hey", name: "Hey Hey Hey!", category: "haikyu",
+    featuring: "Bokuto",
+    background: "#F5F5F8", gradientStops: ["#F5F5F8", "#E4E4EC", "#FFF1C9"],
+    pattern: "stars", patternColor: "rgba(242, 178, 28, 0.5)",
+    textColor: "#2A2A33", accentColor: "#E3A51A",
+    characters: ["bokuto", "volleyball", "bokuto", "star"],
+  }),
+  f({
+    id: "seijoh-prince", name: "Seijoh Prince", category: "haikyu",
+    featuring: "Oikawa",
+    background: "#F2FCFA", gradientStops: ["#F2FCFA", "#D6F3EE", "#EAF6FF"],
+    pattern: "hearts", patternColor: "rgba(45, 181, 165, 0.25)",
+    textColor: "#1B6E64", accentColor: "#2DB5A5",
+    characters: ["oikawa", "volleyball", "oikawa", "star"],
+  }),
+  f({
+    id: "volley-squad", name: "Volley Squad", category: "haikyu",
+    featuring: "Hinata, Kenma, Bokuto, Oikawa",
+    background: "#FFF8EC", gradientStops: ["#FFF8EC", "#FFE9C9", "#E2EEFF"],
+    pattern: "dots", patternColor: "rgba(46, 107, 216, 0.14)",
+    textColor: "#2A3A66", accentColor: "#FF8A2A",
+    characters: ["hinata", "kenma", "bokuto", "oikawa"],
+  }),
+
+  // ── Spy × Family ──
+  f({
+    id: "forger-family", name: "Forger Family", category: "spyfamily",
+    featuring: "Anya, Loid, Yor, Bond",
+    background: "#FFFBF2", gradientStops: ["#FFFBF2", "#FCEEDC", "#F6E1E8"],
+    pattern: "hearts", patternColor: "rgba(201, 162, 39, 0.22)",
+    textColor: "#4D3A2A", accentColor: "#C9A227",
+    characters: ["anya", "loid", "yor", "bond"],
+  }),
+  f({
+    id: "anya-waku-waku", name: "Anya Waku Waku", category: "spyfamily",
+    featuring: "Anya & Bond",
+    background: "#FFF4F8", gradientStops: ["#FFF4F8", "#FFDDE8", "#FFE9D6"],
+    pattern: "dots", patternColor: "rgba(255, 140, 170, 0.25)",
+    textColor: "#9A3058", accentColor: "#FF7FA3",
+    characters: ["anya", "bond", "peanut", "anya"],
+  }),
+  f({
+    id: "thorn-princess", name: "Thorn Princess", category: "spyfamily",
+    featuring: "Yor, Loid, Anya",
+    background: "#1E1A22", gradientStops: ["#1E1A22", "#2E2232", "#4A2236"],
+    pattern: "sakura", patternColor: "rgba(216, 51, 63, 0.32)",
+    slotColor: "#FFF4EC", textColor: "#F6D7A7", accentColor: "#C9A227",
+    characters: ["yor", "loid", "yor", "anya"],
+  }),
+
+  // ── Kimetsu no Yaiba ──
+  f({
+    id: "kamado-siblings", name: "Kamado Siblings", category: "anime",
+    featuring: "Tanjiro, Nezuko, Zenitsu",
+    background: "#2E8B57", pattern: "checker", patternColor: "#1F2A24",
+    textColor: "#1F4D33", accentColor: "#F7A8C4", captionPill: true,
+    characters: ["tanjiro", "nezuko", "zenitsu", "nezuko"],
+  }),
+  f({
+    id: "nezuko-bloom", name: "Nezuko Bloom", category: "anime",
+    featuring: "Nezuko & Tanjiro",
+    background: "#FFF2F6", gradientStops: ["#FFF2F6", "#FFD9E6", "#FFE7D6"],
+    pattern: "sakura", patternColor: "rgba(232, 121, 45, 0.25)",
+    textColor: "#8A2C52", accentColor: "#E8792D",
+    characters: ["nezuko", "tanjiro", "nezuko", "zenitsu"],
+  }),
+  f({
+    id: "thunder-breathing", name: "Thunder Breathing", category: "anime",
+    featuring: "Zenitsu",
+    background: "#FFFBE6", gradientStops: ["#FFFBE6", "#FFEFB0", "#FFE0C2"],
+    pattern: "stars", patternColor: "rgba(242, 140, 40, 0.4)",
+    textColor: "#7A4A00", accentColor: "#F28C28",
+    characters: ["zenitsu", "chick", "zenitsu", "star"],
+  }),
+
+  // ── Jujutsu Kaisen ──
+  f({
+    id: "jujutsu-high", name: "Jujutsu High", category: "anime",
+    featuring: "Yuji & Gojo",
+    background: "#1F2A44", gradientStops: ["#1F2A44", "#2B3A60", "#3B4F80"],
+    pattern: "stars", patternColor: "rgba(111, 211, 255, 0.4)",
+    textColor: "#EAF4FA", accentColor: "#6FD3FF",
+    characters: ["yuji", "gojo", "ghost", "yuji"],
+  }),
+  f({
+    id: "the-strongest", name: "The Strongest", category: "anime",
+    featuring: "Gojo",
+    background: "#F2FAFF", gradientStops: ["#F2FAFF", "#D9F0FF", "#EDE6FF"],
+    pattern: "stars", patternColor: "rgba(80, 170, 230, 0.45)",
+    textColor: "#1D3F6E", accentColor: "#3B9AE1",
+    characters: ["gojo", "star", "gojo", "cloud"],
+  }),
 ];
 
 export const FRAME_THEMES: FrameTheme[] = [
+  ...FANDOM_FRAMES,
+
   // ── Anime ──────────────────────────────────────────────
   {
     id: "sakura-magical",
@@ -253,6 +422,20 @@ export const FRAME_THEMES: FrameTheme[] = [
   },
 
   // ── Classic ────────────────────────────────────────────
+  {
+    id: "wynnsea-ocean",
+    name: "WYNNSEA Ocean",
+    category: "classic",
+    background: "#F5FAFD",
+    gradientStops: ["#F5FAFD", "#EAF4FA", "#D6E8F2"],
+    pattern: "dots",
+    patternColor: "rgba(42, 86, 119, 0.12)",
+    borderColor: "#A7D8F2",
+    slotColor: "#FFFFFF",
+    textColor: "#2A5677",
+    accentColor: "#4D7087",
+    characters: [],
+  },
   {
     id: "pink-gingham",
     name: "Pink Gingham",

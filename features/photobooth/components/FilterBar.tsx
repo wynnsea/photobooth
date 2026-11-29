@@ -32,8 +32,8 @@ export function FilterBar({
             onClick={() => onSelectFilter(preset.id)}
             className={`group flex shrink-0 items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-xs font-semibold transition-all ${
               isActive
-                ? "border-blush-400 bg-blush-500 text-white shadow-md shadow-blush-500/25"
-                : "border-blush-100 bg-white/80 text-ink-soft hover:border-blush-300 hover:text-ink"
+                ? "border-sea-400 bg-sea-500 text-white shadow-md shadow-sea-500/25"
+                : "border-sea-100 bg-white/80 text-ink-soft hover:border-sea-300 hover:text-ink"
             }`}
           >
             <span
