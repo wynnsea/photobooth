@@ -39,12 +39,11 @@ export function HeaderBar({
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-1.5 px-3 sm:h-16 sm:gap-3 sm:px-6">
         {/* Brand */}
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          <WynnseaLogo className="hidden h-10 w-auto text-ink sm:block" />
-          <WynnseaLogo showWordmark={false} className="h-8 w-auto text-ink sm:hidden" />
+          <WynnseaLogo className="h-8 w-auto text-ink sm:h-10" />
         </div>
 
         {/* Step indicator */}
-        <nav aria-label="Langkah" className="glass-card flex min-w-0 items-center gap-1 rounded-full p-1">
+        <nav aria-label="Langkah" className="glass-card hidden min-w-0 items-center gap-1 rounded-full p-1 sm:flex">
           {STEPS.map((step, idx) => {
             const active = stage === step.id;
             const disabled = step.id === "customize" && !canCustomize;

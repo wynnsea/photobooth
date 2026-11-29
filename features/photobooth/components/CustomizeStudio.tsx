@@ -27,8 +27,12 @@ import {
   COLLAGE_PHOTO_STYLES,
   COLLAGE_THEMES,
   COLLAGE_W,
+  DEFAULT_CHAT_1,
+  DEFAULT_CHAT_2,
   DEFAULT_CHAT_POS_1,
   DEFAULT_CHAT_POS_2,
+  DEFAULT_CHAT_TIME_1,
+  DEFAULT_CHAT_TIME_2,
   getCollageTheme,
   getResolvedCollageSlots,
 } from "../lib/collage-renderer";
@@ -61,6 +65,8 @@ interface CollageThemeSnapshot {
   collageSubtitle: string;
   collageChat1: string;
   collageChat2: string;
+  collageChatTime1: string;
+  collageChatTime2: string;
   collageChatPos1: CollagePoint | null;
   collageChatPos2: CollagePoint | null;
   collageSlotOverrides: Record<number, CollageSlotOverride>;
@@ -82,6 +88,8 @@ function pickCollageSnapshot(c: StripCustomization): CollageThemeSnapshot {
     collageSubtitle: c.collageSubtitle,
     collageChat1: c.collageChat1,
     collageChat2: c.collageChat2,
+    collageChatTime1: c.collageChatTime1,
+    collageChatTime2: c.collageChatTime2,
     collageChatPos1: c.collageChatPos1,
     collageChatPos2: c.collageChatPos2,
     collageSlotOverrides: c.collageSlotOverrides,
@@ -102,8 +110,10 @@ function getDefaultThemeSnapshot(themeId: CollageThemeId): CollageThemeSnapshot 
     collageShowChat: themeId === "chat-stamp",
     collageTitle: "",
     collageSubtitle: "",
-    collageChat1: "",
-    collageChat2: "",
+    collageChat1: DEFAULT_CHAT_1,
+    collageChat2: DEFAULT_CHAT_2,
+    collageChatTime1: DEFAULT_CHAT_TIME_1,
+    collageChatTime2: DEFAULT_CHAT_TIME_2,
     collageChatPos1: null,
     collageChatPos2: null,
     collageSlotOverrides: {},
@@ -286,6 +296,15 @@ export function CustomizeStudio({
     setSelectedSlotIdx(null);
   };
 
+  const openChatEditor = (target: "chat1" | "chat2") => {
+    setActiveTab("details");
+    window.requestAnimationFrame(() => {
+      const el = document.getElementById(target === "chat1" ? "collage-chat-1" : "collage-chat-2");
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      el?.focus();
+    });
+  };
+
   const handleBgUpload = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -368,6 +387,15 @@ export function CustomizeStudio({
                 Ketuk atau geser frame di preview
               </span>
               <div className="flex items-center gap-1.5">
+                {customization.collageShowChat && (
+                  <button
+                    type="button"
+                    onClick={() => openChatEditor("chat1")}
+                    className="rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-emerald-600 shadow-sm transition hover:bg-emerald-50"
+                  >
+                    Edit teks chat
+                  </button>
+                )}
                 {hasCustomPositions && (
                   <button
                     type="button"
@@ -504,8 +532,12 @@ export function CustomizeStudio({
 
                       {customization.collageShowChat &&
                         ([
-                          { kind: "chat1" as const, pos: customization.collageChatPos1 ?? DEFAULT_CHAT_POS_1, label: "Chat 1" },
-                          { kind: "chat2" as const, pos: customization.collageChatPos2 ?? DEFAULT_CHAT_POS_2, label: "Chat 2" },
+                          ...(customization.collageChat1.trim()
+                            ? [{ kind: "chat1" as const, pos: customization.collageChatPos1 ?? DEFAULT_CHAT_POS_1, label: "Chat 1" }]
+                            : []),
+                          ...(customization.collageChat2.trim()
+                            ? [{ kind: "chat2" as const, pos: customization.collageChatPos2 ?? DEFAULT_CHAT_POS_2, label: "Chat 2" }]
+                            : []),
                         ]).map(({ kind, pos, label }) => {
                           const isDragging = dragState?.kind === kind;
                           const liveDx = isDragging ? dragState.dxPx : 0;
@@ -515,7 +547,7 @@ export function CustomizeStudio({
                               key={kind}
                               role="button"
                               tabIndex={0}
-                              aria-label={`Geser ${label}`}
+                              aria-label={`Geser atau edit ${label}`}
                               onPointerDown={(e) => {
                                 e.stopPropagation();
                                 e.currentTarget.setPointerCapture(e.pointerId);
@@ -551,6 +583,8 @@ export function CustomizeStudio({
                                       ? { collageChatPos1: nextPos }
                                       : { collageChatPos2: nextPos },
                                   );
+                                } else {
+                                  openChatEditor(kind);
                                 }
                                 setDragState(null);
                               }}
@@ -1417,9 +1451,20 @@ export function CustomizeStudio({
                     <ToggleRow
                       label="Tampilkan gelembung chat"
                       checked={customization.collageShowChat}
-                      onChange={() =>
-                        onUpdateCustomization({ collageShowChat: !customization.collageShowChat })
-                      }
+                      onChange={() => {
+                        const nextShow = !customization.collageShowChat;
+                        onUpdateCustomization({
+                          collageShowChat: nextShow,
+                          ...(nextShow &&
+                          !customization.collageChat1.trim() &&
+                          !customization.collageChat2.trim()
+                            ? {
+                                collageChat1: DEFAULT_CHAT_1,
+                                collageChat2: DEFAULT_CHAT_2,
+                              }
+                            : {}),
+                        });
+                      }}
                     />
                     <div
                       aria-hidden={!customization.collageShowChat}
@@ -1430,33 +1475,57 @@ export function CustomizeStudio({
                       }`}
                     >
                       <div className="space-y-3 overflow-hidden p-0.5">
-                        <div>
-                          <FieldLabel htmlFor="collage-chat-1">Chat atas (pakai / untuk 2 balon)</FieldLabel>
-                          <input
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <FieldLabel htmlFor="collage-chat-1">Chat atas (Enter = balon baru)</FieldLabel>
+                            <input
+                              id="collage-chat-time-1"
+                              type="text"
+                              maxLength={8}
+                              aria-label="Jam chat atas"
+                              value={customization.collageChatTime1}
+                              onChange={(e) => onUpdateCustomization({ collageChatTime1: e.target.value })}
+                              placeholder="19:19"
+                              className="w-16 rounded-xl border border-sea-100 bg-white px-2.5 py-1 text-center text-[11px] font-medium text-ink placeholder:text-ink-faint focus:border-sea-400 focus:outline-none focus:ring-2 focus:ring-sea-100"
+                            />
+                          </div>
+                          <textarea
                             id="collage-chat-1"
-                            type="text"
-                            maxLength={56}
+                            rows={2}
+                            maxLength={120}
                             value={customization.collageChat1}
                             onChange={(e) => onUpdateCustomization({ collageChat1: e.target.value })}
-                            placeholder="hari ini aku pake outfit favorit / cantik kan"
-                            className="w-full rounded-2xl border border-sea-100 bg-white px-4 py-2.5 text-xs text-ink placeholder:text-ink-faint focus:border-sea-400 focus:outline-none focus:ring-4 focus:ring-sea-100"
+                            placeholder="Kosongkan jika tidak dipakai"
+                            className="w-full resize-none rounded-2xl border border-sea-100 bg-white px-4 py-2.5 text-xs text-ink placeholder:text-ink-faint focus:border-sea-400 focus:outline-none focus:ring-4 focus:ring-sea-100"
                           />
                         </div>
-                        <div>
-                          <FieldLabel htmlFor="collage-chat-2">Chat bawah</FieldLabel>
-                          <input
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <FieldLabel htmlFor="collage-chat-2">Chat bawah (kosongkan jika tidak dipakai)</FieldLabel>
+                            <input
+                              id="collage-chat-time-2"
+                              type="text"
+                              maxLength={8}
+                              aria-label="Jam chat bawah"
+                              value={customization.collageChatTime2}
+                              onChange={(e) => onUpdateCustomization({ collageChatTime2: e.target.value })}
+                              placeholder="19:21"
+                              className="w-16 rounded-xl border border-sea-100 bg-white px-2.5 py-1 text-center text-[11px] font-medium text-ink placeholder:text-ink-faint focus:border-sea-400 focus:outline-none focus:ring-2 focus:ring-sea-100"
+                            />
+                          </div>
+                          <textarea
                             id="collage-chat-2"
-                            type="text"
-                            maxLength={80}
+                            rows={2}
+                            maxLength={120}
                             value={customization.collageChat2}
                             onChange={(e) => onUpdateCustomization({ collageChat2: e.target.value })}
-                            placeholder="selain pemandangannya yang cantik, hasilnya juga gemes ^^"
-                            className="w-full rounded-2xl border border-sea-100 bg-white px-4 py-2.5 text-xs text-ink placeholder:text-ink-faint focus:border-sea-400 focus:outline-none focus:ring-4 focus:ring-sea-100"
+                            placeholder="Kosongkan jika tidak dipakai"
+                            className="w-full resize-none rounded-2xl border border-sea-100 bg-white px-4 py-2.5 text-xs text-ink placeholder:text-ink-faint focus:border-sea-400 focus:outline-none focus:ring-4 focus:ring-sea-100"
                           />
                         </div>
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="text-[11px] text-ink-soft">
-                            Geser posisi chat langsung di preview.
+                            Ketuk balon di preview untuk edit, atau geser posisinya.
                           </span>
                           {(customization.collageChatPos1 || customization.collageChatPos2) && (
                             <button

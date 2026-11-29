@@ -980,6 +980,10 @@ const CHAT_BOTTOM_SAFE = 150;
 
 export const DEFAULT_CHAT_POS_1: CollagePoint = { x: 48, y: 385 };
 export const DEFAULT_CHAT_POS_2: CollagePoint = { x: 52, y: 1590 };
+export const DEFAULT_CHAT_1 = "hari ini aku pake outfit favorit\ncantik kan";
+export const DEFAULT_CHAT_2 = "selain pemandangannya yang cantik, hasilnya juga gemes ^^";
+export const DEFAULT_CHAT_TIME_1 = "19:19";
+export const DEFAULT_CHAT_TIME_2 = "19:21";
 
 function drawChatBubbles(
   ctx: Ctx,
@@ -987,16 +991,22 @@ function drawChatBubbles(
   msg2: string,
   pos1?: CollagePoint | null,
   pos2?: CollagePoint | null,
+  time1 = DEFAULT_CHAT_TIME_1,
+  time2 = DEFAULT_CHAT_TIME_2,
 ) {
   const drawBubble = (x: number, y: number, lines: string[], time: string, maxBubbleW: number) => {
+    const cleanTime = time.trim();
+    const hasTime = cleanTime.length > 0;
     ctx.save();
     ctx.font = `600 26px ${font("sans")}`;
     const lineH = 34;
     const textW = Math.max(...lines.map((l) => ctx.measureText(l).width));
-    const timeW = ctx.measureText(time).width * 0.78;
-    const singleLine = lines.length === 1 && textW + timeW + 52 <= maxBubbleW;
-    const bw = singleLine ? textW + timeW + 56 : Math.min(maxBubbleW, Math.max(textW + 40, 170));
-    const bh = singleLine ? 56 : lines.length * lineH + 34;
+    const timeW = hasTime ? ctx.measureText(cleanTime).width * 0.78 : 0;
+    const singleLine = lines.length === 1 && textW + (hasTime ? timeW + 52 : 40) <= maxBubbleW;
+    const bw = singleLine
+      ? textW + (hasTime ? timeW + 56 : 44)
+      : Math.min(maxBubbleW, Math.max(textW + 40, hasTime ? 170 : 120));
+    const bh = singleLine ? 56 : lines.length * lineH + (hasTime ? 34 : 26);
     const cx = Math.min(COLLAGE_W - bw - 16, Math.max(16, x));
     const maxY = COLLAGE_H - bh - CHAT_BOTTOM_SAFE;
     let cy = Math.min(maxY, Math.max(16, y));
@@ -1021,18 +1031,22 @@ function drawChatBubbles(
     ctx.textBaseline = "middle";
     if (singleLine) {
       ctx.fillText(lines[0], cx + 20, cy + bh / 2);
-      ctx.font = `500 18px ${font("sans")}`;
-      ctx.fillStyle = "#94A3B8";
-      ctx.textAlign = "right";
-      ctx.fillText(time, cx + bw - 18, cy + bh / 2 + 4);
+      if (hasTime) {
+        ctx.font = `500 18px ${font("sans")}`;
+        ctx.fillStyle = "#94A3B8";
+        ctx.textAlign = "right";
+        ctx.fillText(cleanTime, cx + bw - 18, cy + bh / 2 + 4);
+      }
     } else {
       lines.forEach((l, i) => {
         ctx.fillText(l, cx + 20, cy + 26 + i * lineH);
       });
-      ctx.font = `500 18px ${font("sans")}`;
-      ctx.fillStyle = "#94A3B8";
-      ctx.textAlign = "right";
-      ctx.fillText(time, cx + bw - 18, cy + bh - 16);
+      if (hasTime) {
+        ctx.font = `500 18px ${font("sans")}`;
+        ctx.fillStyle = "#94A3B8";
+        ctx.textAlign = "right";
+        ctx.fillText(cleanTime, cx + bw - 18, cy + bh - 16);
+      }
     }
     ctx.restore();
     return bh;
@@ -1040,15 +1054,15 @@ function drawChatBubbles(
 
   if (msg1.trim()) {
     const p1 = pos1 ?? DEFAULT_CHAT_POS_1;
-    const parts = msg1.split("/").map((p) => p.trim()).filter(Boolean);
+    const parts = msg1.split(/[\n/]+/).map((p) => p.trim()).filter(Boolean);
     let cy = Math.min(COLLAGE_H - 140, Math.max(24, p1.y));
     const bx = Math.min(COLLAGE_W - 220, Math.max(16, p1.x));
-    for (const part of parts.slice(0, 2)) {
+    for (const part of parts.slice(0, 3)) {
       ctx.save();
       ctx.font = `600 26px ${font("sans")}`;
       const lines = wrapTextLines(ctx, part, 420, 3);
       ctx.restore();
-      const bh = drawBubble(bx, cy, lines, "19:19", 470);
+      const bh = drawBubble(bx, cy, lines, time1, 470);
       cy += bh + 12;
     }
   }
@@ -1061,7 +1075,7 @@ function drawChatBubbles(
     ctx.font = `600 26px ${font("sans")}`;
     const lines = wrapTextLines(ctx, msg2.trim(), 430, 4);
     ctx.restore();
-    drawBubble(bx, by, lines, "19:21", 490);
+    drawBubble(bx, by, lines, time2, 490);
   }
 }
 
@@ -2569,10 +2583,12 @@ export async function renderCollage(
   if (customization.collageShowChat) {
     drawChatBubbles(
       ctx,
-      customization.collageChat1.trim() || "hari ini aku pake outfit favorit / cantik kan",
-      customization.collageChat2.trim() || "selain pemandangannya yang cantik, hasilnya juga gemes ^^",
+      customization.collageChat1,
+      customization.collageChat2,
       customization.collageChatPos1,
       customization.collageChatPos2,
+      customization.collageChatTime1,
+      customization.collageChatTime2,
     );
   }
 

@@ -177,6 +177,8 @@ export interface StripCustomization {
   collageShowChat: boolean;
   collageChat1: string;
   collageChat2: string;
+  collageChatTime1: string;
+  collageChatTime2: string;
   collageShowTitle: boolean;
   collageShowSubtitle: boolean;
   collageSlotOverrides: Record<number, CollageSlotOverride>;
