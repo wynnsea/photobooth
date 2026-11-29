@@ -205,7 +205,9 @@ export function CustomizeStudio({
           {activeTab === "frame" && (
             <div className="flex flex-col gap-3">
               <div className="fade-x -mx-1 flex gap-1.5 overflow-x-auto px-1">
-                {FRAME_CATEGORIES.map((cat) => {
+                {FRAME_CATEGORIES.filter(
+                  (cat) => cat.id === "all" || FRAME_THEMES.some((frame) => frame.category === cat.id),
+                ).map((cat) => {
                   const active = category === cat.id;
                   return (
                     <button

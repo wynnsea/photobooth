@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1670" viewBox="0 0 720 1670">
+<path d="M 80.0,58.0 Q 698,50.0 698,289.0 Q 698,492.0 640.0,520.0 Q 22,512.0 22,751.0 Q 22,954.0 80.0,982.0 " fill="none" stroke="#DC2626" stroke-width="4" stroke-linecap="round"/>
+<g transform="translate(80.0,58.0)">
+  <ellipse cx="4" cy="7" rx="12" ry="9" fill="rgba(30,20,10,0.32)"/>
+  <circle cx="0" cy="0" r="12" fill="#E11D48" stroke="#3B1D14" stroke-width="2"/>
+  <circle cx="-3" cy="-3" r="4.5" fill="#FDA4AF" opacity="0.8"/>
+  <circle cx="0" cy="0" r="5" fill="#E11D48" stroke="rgba(255,255,255,0.4)" stroke-width="1.2"/>
+</g>
+<g transform="translate(640.0,520.0)">
+  <ellipse cx="4" cy="7" rx="12" ry="9" fill="rgba(30,20,10,0.32)"/>
+  <circle cx="0" cy="0" r="12" fill="#2563EB" stroke="#3B1D14" stroke-width="2"/>
+  <circle cx="-3" cy="-3" r="4.5" fill="#93C5FD" opacity="0.8"/>
+  <circle cx="0" cy="0" r="5" fill="#2563EB" stroke="rgba(255,255,255,0.4)" stroke-width="1.2"/>
+</g>
+<g transform="translate(80.0,982.0)">
+  <ellipse cx="4" cy="7" rx="12" ry="9" fill="rgba(30,20,10,0.32)"/>
+  <circle cx="0" cy="0" r="12" fill="#EAB308" stroke="#3B1D14" stroke-width="2"/>
+  <circle cx="-3" cy="-3" r="4.5" fill="#FEF08A" opacity="0.8"/>
+  <circle cx="0" cy="0" r="5" fill="#EAB308" stroke="rgba(255,255,255,0.4)" stroke-width="1.2"/>
+</g>
+<g transform="translate(88.0,1536.0)">
+  <ellipse cx="4" cy="7" rx="12" ry="9" fill="rgba(30,20,10,0.32)"/>
+  <circle cx="0" cy="0" r="12" fill="#E11D48" stroke="#3B1D14" stroke-width="2"/>
+  <circle cx="-3" cy="-3" r="4.5" fill="#FDA4AF" opacity="0.8"/>
+  <circle cx="0" cy="0" r="5" fill="#E11D48" stroke="rgba(255,255,255,0.4)" stroke-width="1.2"/>
+</g>
+<g transform="translate(634.0,1546.0)">
+  <ellipse cx="4" cy="7" rx="12" ry="9" fill="rgba(30,20,10,0.32)"/>
+  <circle cx="0" cy="0" r="12" fill="#2563EB" stroke="#3B1D14" stroke-width="2"/>
+  <circle cx="-3" cy="-3" r="4.5" fill="#93C5FD" opacity="0.8"/>
+  <circle cx="0" cy="0" r="5" fill="#2563EB" stroke="rgba(255,255,255,0.4)" stroke-width="1.2"/>
+</g>
+</svg>

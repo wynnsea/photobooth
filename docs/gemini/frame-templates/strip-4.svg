@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="2140" viewBox="0 0 720 2140">
+  <!-- TEMPLATE PANDUAN strip-4: kanvas 720x2140. Jangan dipakai sebagai artwork. -->
+  <rect width="720" height="2140" fill="#F5FAFD" stroke="#2A5677" stroke-width="4"/>
+  <rect x="0" y="1940" width="720" height="200" fill="#EAF4FA"/>
+  <text x="360" y="2040" font-family="sans-serif" font-size="26" text-anchor="middle" fill="#4D7087">FOOTER 720x200 (caption/tanggal di tengah)</text>
+  <rect x="56" y="64" width="608" height="432" fill="#FFB3C8" fill-opacity="0.35" stroke="#E0457B" stroke-width="4" stroke-dasharray="16 10"/>
+  <text x="360" y="280" font-family="sans-serif" font-size="30" text-anchor="middle" fill="#9A2050">FOTO 1: x=56 y=64 608x432</text>
+  <rect x="56" y="522" width="608" height="432" fill="#FFB3C8" fill-opacity="0.35" stroke="#E0457B" stroke-width="4" stroke-dasharray="16 10"/>
+  <text x="360" y="738" font-family="sans-serif" font-size="30" text-anchor="middle" fill="#9A2050">FOTO 2: x=56 y=522 608x432</text>
+  <rect x="56" y="980" width="608" height="432" fill="#FFB3C8" fill-opacity="0.35" stroke="#E0457B" stroke-width="4" stroke-dasharray="16 10"/>
+  <text x="360" y="1196" font-family="sans-serif" font-size="30" text-anchor="middle" fill="#9A2050">FOTO 3: x=56 y=980 608x432</text>
+  <rect x="56" y="1438" width="608" height="432" fill="#FFB3C8" fill-opacity="0.35" stroke="#E0457B" stroke-width="4" stroke-dasharray="16 10"/>
+  <text x="360" y="1654" font-family="sans-serif" font-size="30" text-anchor="middle" fill="#9A2050">FOTO 4: x=56 y=1438 608x432</text>
+</svg>

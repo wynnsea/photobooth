@@ -20,6 +20,7 @@ export type LayoutId = "strip-4" | "strip-3" | "grid-4" | "polaroid-1";
 export type FrameId = string;
 
 export type FrameCategory =
+  | "aesthetic"
   | "genshin"
   | "haikyu"
   | "spyfamily"
@@ -95,6 +96,18 @@ export interface LayoutTemplate {
   slots: LayoutSlot[];
 }
 
+/**
+ * Full-canvas artwork layers for a frame, designed for one specific layout.
+ * Both files must match that layout's canvas size exactly
+ * (e.g. 720×2140 for "strip-4"). SVG, PNG or WebP.
+ */
+export interface FrameArtwork {
+  /** Drawn on top of the background, underneath the photos. */
+  under?: string;
+  /** Drawn on top of the photos. Keep photo areas transparent. */
+  over?: string;
+}
+
 export interface FrameTheme {
   id: FrameId;
   name: string;
@@ -111,6 +124,12 @@ export interface FrameTheme {
   featuring?: string;
   /** Draw a soft pill behind the caption for busy backgrounds. */
   captionPill?: boolean;
+  /** Optional image layers per layout; layouts without artwork use the procedural design. */
+  artwork?: Partial<Record<LayoutId, FrameArtwork>>;
+  /** Skip the white mat and shadow around photos (the artwork draws its own borders). */
+  plainSlots?: boolean;
+  /** Hide the caption/date text (the artwork has its own lettering). */
+  hideCaption?: boolean;
   /** [footer-left, footer-right, top corner, side peek] — reused cyclically if shorter. */
   characters: CharacterId[];
 }

@@ -469,6 +469,15 @@ export async function renderPhotoStrip(
 
   renderFrameBackground(ctx, layout, frame);
 
+  const artwork = frame.artwork?.[layout.id];
+  const [artUnder, artOver] = await Promise.all([
+    artwork?.under ? loadImage(artwork.under).catch(() => null) : null,
+    artwork?.over ? loadImage(artwork.over).catch(() => null) : null,
+  ]);
+  if (artUnder) {
+    ctx.drawImage(artUnder, 0, 0, layout.canvasWidth, layout.canvasHeight);
+  }
+
   const loadedImages = await Promise.all(
     layout.slots.map(async (_, index) => {
       const shot = shots[index];
@@ -482,14 +491,16 @@ export async function renderPhotoStrip(
     const radius = customization.roundedSlots ? (slot.radius ?? 14) + 6 : 2;
 
     // White photo mat + soft shadow
-    ctx.save();
-    ctx.shadowColor = "rgba(42, 86, 119, 0.16)";
-    ctx.shadowBlur = 18;
-    ctx.shadowOffsetY = 6;
-    ctx.fillStyle = frame.slotColor;
-    drawRoundedRectPath(ctx, slot.x - 6, slot.y - 6, slot.width + 12, slot.height + 12, radius + 4);
-    ctx.fill();
-    ctx.restore();
+    if (!frame.plainSlots) {
+      ctx.save();
+      ctx.shadowColor = "rgba(42, 86, 119, 0.16)";
+      ctx.shadowBlur = 18;
+      ctx.shadowOffsetY = 6;
+      ctx.fillStyle = frame.slotColor;
+      drawRoundedRectPath(ctx, slot.x - 6, slot.y - 6, slot.width + 12, slot.height + 12, radius + 4);
+      ctx.fill();
+      ctx.restore();
+    }
 
     ctx.save();
     drawRoundedRectPath(ctx, slot.x, slot.y, slot.width, slot.height, radius);
@@ -542,6 +553,10 @@ export async function renderPhotoStrip(
   await preloadCharacterAssets(frame.characters);
   renderCharacters(ctx, layout, frame);
 
+  if (artOver) {
+    ctx.drawImage(artOver, 0, 0, layout.canvasWidth, layout.canvasHeight);
+  }
+
   // Footer caption, date stamp, and studio mark
   const footerTop = layout.canvasHeight - layout.footerHeight;
   const centerX = layout.canvasWidth / 2;
@@ -554,9 +569,10 @@ export async function renderPhotoStrip(
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
 
-  const trimmedCaption = customization.caption.trim();
+  const trimmedCaption = frame.hideCaption ? "" : customization.caption.trim();
   const hasCaption = trimmedCaption.length > 0;
-  const hasDate = customization.showDate && customization.dateText.trim().length > 0;
+  const hasDate =
+    !frame.hideCaption && customization.showDate && customization.dateText.trim().length > 0;
 
   if (frame.captionPill && (hasCaption || hasDate)) {
     const pillW = textWidth + 24;
@@ -576,7 +592,7 @@ export async function renderPhotoStrip(
     ctx.fillText(trimmedCaption, centerX, footerTop + layout.footerHeight * 0.38);
   }
 
-  if (customization.showDate && customization.dateText.trim()) {
+  if (hasDate) {
     ctx.globalAlpha = 0.7;
     fitFontSize(ctx, customization.dateText.trim(), 500, family, 19, 12, textWidth);
     const dateY = hasCaption

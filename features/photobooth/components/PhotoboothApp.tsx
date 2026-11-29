@@ -12,6 +12,7 @@ import type {
   SavedStripItem,
   StripCustomization,
 } from "../types/photobooth";
+import { BackdropDecor } from "./BackdropDecor";
 import { CameraStage } from "./CameraStage";
 import { CaptureFilmstrip } from "./CaptureFilmstrip";
 import { CustomizeStudio } from "./CustomizeStudio";
@@ -200,6 +201,7 @@ export function PhotoboothApp() {
           />
         </svg>
       </div>
+      <BackdropDecor />
       <HeaderBar
         stage={stage}
         canCustomize={canCustomize}

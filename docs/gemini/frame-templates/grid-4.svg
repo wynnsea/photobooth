@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1160" viewBox="0 0 1200 1160">
+  <!-- TEMPLATE PANDUAN grid-4: kanvas 1200x1160. Jangan dipakai sebagai artwork. -->
+  <rect width="1200" height="1160" fill="#F5FAFD" stroke="#2A5677" stroke-width="4"/>
+  <rect x="0" y="990" width="1200" height="170" fill="#EAF4FA"/>
+  <text x="600" y="1075" font-family="sans-serif" font-size="26" text-anchor="middle" fill="#4D7087">FOOTER 1200x170 (caption/tanggal di tengah)</text>
+  <rect x="60" y="60" width="524" height="420" fill="#FFB3C8" fill-opacity="0.35" stroke="#E0457B" stroke-width="4" stroke-dasharray="16 10"/>
+  <text x="322" y="270" font-family="sans-serif" font-size="30" text-anchor="middle" fill="#9A2050">FOTO 1: x=60 y=60 524x420</text>
+  <rect x="616" y="60" width="524" height="420" fill="#FFB3C8" fill-opacity="0.35" stroke="#E0457B" stroke-width="4" stroke-dasharray="16 10"/>
+  <text x="878" y="270" font-family="sans-serif" font-size="30" text-anchor="middle" fill="#9A2050">FOTO 2: x=616 y=60 524x420</text>
+  <rect x="60" y="512" width="524" height="420" fill="#FFB3C8" fill-opacity="0.35" stroke="#E0457B" stroke-width="4" stroke-dasharray="16 10"/>
+  <text x="322" y="722" font-family="sans-serif" font-size="30" text-anchor="middle" fill="#9A2050">FOTO 3: x=60 y=512 524x420</text>
+  <rect x="616" y="512" width="524" height="420" fill="#FFB3C8" fill-opacity="0.35" stroke="#E0457B" stroke-width="4" stroke-dasharray="16 10"/>
+  <text x="878" y="722" font-family="sans-serif" font-size="30" text-anchor="middle" fill="#9A2050">FOTO 4: x=616 y=512 524x420</text>
+</svg>

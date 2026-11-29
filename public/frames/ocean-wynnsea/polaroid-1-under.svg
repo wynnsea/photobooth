@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1120" viewBox="0 0 900 1120">
+<defs>
+<linearGradient id="ow-bg" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#EAF4FA"/>
+  <stop offset="55%" stop-color="#D6E8F2"/>
+  <stop offset="100%" stop-color="#A7D8F2"/>
+</linearGradient>
+</defs>
+<rect width="900" height="1120" fill="url(#ow-bg)"/>
+<path d="M 0,0 L 900,0 L 900,54 Q 675.0,74 450.0,54 Q 225.0,34 0,54 Z" fill="#2A5677"/>
+<path d="M 0,1120 L 900,1120 L 900,1052 Q 648.0,1024 405.0,1052 Q 180.0,1076 0,1048 Z" fill="#2A5677" opacity="0.22"/>
+<rect x="54" y="54" width="792" height="810" rx="16" fill="#FFFFFF" stroke="#4D7087" stroke-width="2.5"/>
+</svg>

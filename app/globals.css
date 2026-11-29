@@ -163,6 +163,22 @@ body {
   animation: strip-print 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+/* Background decor: slow bob around each item's own tilt (--rot) */
+@keyframes drift {
+  0%,
+  100% {
+    transform: translateY(0) rotate(var(--rot, 0deg));
+  }
+  50% {
+    transform: translateY(-8px) rotate(calc(var(--rot, 0deg) + 4deg));
+  }
+}
+
+.animate-drift {
+  animation: drift 6s ease-in-out infinite;
+  transform: rotate(var(--rot, 0deg));
+}
+
 .animate-float-soft {
   animation: float-soft 3.2s ease-in-out infinite;
 }
@@ -176,6 +192,7 @@ body {
   .animate-countdown-pop,
   .animate-strip-print,
   .animate-drawer-in,
+  .animate-drift,
   .booth-waves svg {
     animation: none;
   }

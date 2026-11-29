@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1160" viewBox="0 0 1200 1160">
+<path d="M 86.0,54.0 Q 600.0,32.0 1114.0,54.0" fill="none" stroke="#DC2626" stroke-width="4" stroke-linecap="round"/>
+<path d="M 1114.0,54.0 Q 1184.0,280.0 1114.0,506.0" fill="none" stroke="#DC2626" stroke-width="4" stroke-linecap="round"/>
+<path d="M 1114.0,506.0 Q 600.0,484.0 86.0,506.0" fill="none" stroke="#DC2626" stroke-width="4" stroke-linecap="round"/>
+<g transform="translate(86.0,54.0)">
+  <ellipse cx="4" cy="7" rx="12" ry="9" fill="rgba(30,20,10,0.32)"/>
+  <circle cx="0" cy="0" r="12" fill="#E11D48" stroke="#3B1D14" stroke-width="2"/>
+  <circle cx="-3" cy="-3" r="4.5" fill="#FDA4AF" opacity="0.8"/>
+  <circle cx="0" cy="0" r="5" fill="#E11D48" stroke="rgba(255,255,255,0.4)" stroke-width="1.2"/>
+</g>
+<g transform="translate(1114.0,54.0)">
+  <ellipse cx="4" cy="7" rx="12" ry="9" fill="rgba(30,20,10,0.32)"/>
+  <circle cx="0" cy="0" r="12" fill="#2563EB" stroke="#3B1D14" stroke-width="2"/>
+  <circle cx="-3" cy="-3" r="4.5" fill="#93C5FD" opacity="0.8"/>
+  <circle cx="0" cy="0" r="5" fill="#2563EB" stroke="rgba(255,255,255,0.4)" stroke-width="1.2"/>
+</g>
+<g transform="translate(86.0,506.0)">
+  <ellipse cx="4" cy="7" rx="12" ry="9" fill="rgba(30,20,10,0.32)"/>
+  <circle cx="0" cy="0" r="12" fill="#EAB308" stroke="#3B1D14" stroke-width="2"/>
+  <circle cx="-3" cy="-3" r="4.5" fill="#FEF08A" opacity="0.8"/>
+  <circle cx="0" cy="0" r="5" fill="#EAB308" stroke="rgba(255,255,255,0.4)" stroke-width="1.2"/>
+</g>
+<g transform="translate(1114.0,506.0)">
+  <ellipse cx="4" cy="7" rx="12" ry="9" fill="rgba(30,20,10,0.32)"/>
+  <circle cx="0" cy="0" r="12" fill="#0D9488" stroke="#3B1D14" stroke-width="2"/>
+  <circle cx="-3" cy="-3" r="4.5" fill="#5EEAD4" opacity="0.8"/>
+  <circle cx="0" cy="0" r="5" fill="#0D9488" stroke="rgba(255,255,255,0.4)" stroke-width="1.2"/>
+</g>
+<g transform="translate(88.0,1041.0)">
+  <ellipse cx="4" cy="7" rx="12" ry="9" fill="rgba(30,20,10,0.32)"/>
+  <circle cx="0" cy="0" r="12" fill="#E11D48" stroke="#3B1D14" stroke-width="2"/>
+  <circle cx="-3" cy="-3" r="4.5" fill="#FDA4AF" opacity="0.8"/>
+  <circle cx="0" cy="0" r="5" fill="#E11D48" stroke="rgba(255,255,255,0.4)" stroke-width="1.2"/>
+</g>
+<g transform="translate(1114.0,1051.0)">
+  <ellipse cx="4" cy="7" rx="12" ry="9" fill="rgba(30,20,10,0.32)"/>
+  <circle cx="0" cy="0" r="12" fill="#2563EB" stroke="#3B1D14" stroke-width="2"/>
+  <circle cx="-3" cy="-3" r="4.5" fill="#93C5FD" opacity="0.8"/>
+  <circle cx="0" cy="0" r="5" fill="#2563EB" stroke="rgba(255,255,255,0.4)" stroke-width="1.2"/>
+</g>
+</svg>
