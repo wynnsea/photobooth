@@ -22,9 +22,9 @@ const fredoka = Fredoka({
 });
 
 export const metadata: Metadata = {
-  title: "KROMA Photobooth — by WYNNSEA",
+  title: "Photobooth by Wynnsea",
   description:
-    "Photobooth online gratis dari WYNNSEA: foto pakai kamera, pilih frame karakter chibi favoritmu, lalu download.",
+    "Photobooth online gratis dari Wynnsea: foto pakai kamera, pilih frame karakter chibi favoritmu, lalu download.",
 };
 
 export const viewport: Viewport = {

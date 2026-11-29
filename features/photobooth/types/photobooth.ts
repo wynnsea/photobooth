@@ -157,7 +157,110 @@ export interface StripCustomization {
   dateText: string;
   showBrandMark: boolean;
   roundedSlots: boolean;
+  /** "strip" = one photo strip; "collage" = freeform 9:16 collage; "poster" = two strips combined on a poster. */
+  outputMode: OutputMode;
+  posterThemeId: PosterThemeId;
+  /** Frame for the right-hand strip on the poster; null = same as `frameId`. */
+  secondFrameId: FrameId | null;
+  /** Big headline lettering on the poster. */
+  posterTitle: string;
+  collageThemeId: CollageThemeId;
+  collageLayoutId: CollageLayoutId;
+  collagePhotoStyle: CollagePhotoStyle;
+  collageBgOverride: CollageBgOverride;
+  collageDecor: CollageDecorLevel;
+  collageTitle: string;
+  collageSubtitle: string;
+  collagePhotoOrder: number[];
+  collageBgImage: string | null;
+  collageUseShotAsBg: boolean;
+  collageShowChat: boolean;
+  collageChat1: string;
+  collageChat2: string;
+  collageShowTitle: boolean;
+  collageShowSubtitle: boolean;
+  collageSlotOverrides: Record<number, CollageSlotOverride>;
+  collageChatPos1: CollagePoint | null;
+  collageChatPos2: CollagePoint | null;
 }
+
+export interface CollageSlotOverride {
+  dx: number;
+  dy: number;
+  scale: number;
+  dRot: number;
+  shape?: "default" | "rect" | "circle";
+  hidden?: boolean;
+  shotIndex?: number;
+}
+
+export interface CollagePoint {
+  x: number;
+  y: number;
+}
+
+export type OutputMode = "strip" | "collage" | "poster";
+
+export type CollageThemeId =
+  | "ocean-waves"
+  | "indie-always"
+  | "vintage-red-string"
+  | "picnic-berry"
+  | "cyber-dream"
+  | "cafe-journal"
+  | "midnight-stardust"
+  | "kawaii-scrapbook"
+  | "chat-stamp"
+  | "garden-poetry"
+  | "daisy-editorial";
+
+export type CollageLayoutId =
+  | "theme-default"
+  | "staggered-3"
+  | "diagonal-4"
+  | "vintage-mix-4"
+  | "picnic-3"
+  | "hero-4"
+  | "garden-circle"
+  | "stamp-duo";
+
+export type CollagePhotoStyle =
+  | "theme-default"
+  | "polaroid"
+  | "stamp"
+  | "taped"
+  | "clean"
+  | "white-stamp"
+  | "thin-white";
+
+export type CollageBgOverride =
+  | "theme"
+  | "ocean"
+  | "cream"
+  | "blush"
+  | "garden"
+  | "midnight"
+  | "newsprint";
+
+export type CollageDecorLevel = "full" | "minimal" | "none";
+
+export type PosterThemeId =
+  | "zine-blue"
+  | "love-pink"
+  | "newspaper"
+  | "ocean-wynnsea"
+  | "midnight-film"
+  | "cork-board"
+  | "y2k-chrome"
+  | "matcha-cafe"
+  | "sakura-hanami"
+  | "retro-arcade"
+  | "sunset-polaroid"
+  | "checkered-pop"
+  | "scrapbook-kraft"
+  | "lavender-dream"
+  | "concert-vibe"
+  | "strawberry-milk";
 
 export interface SavedStripItem {
   id: string;

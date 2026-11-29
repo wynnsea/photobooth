@@ -12,7 +12,7 @@ import type {
   StickerPackId,
 } from "../types/photobooth";
 
-const THUMB_HEIGHT = 300;
+const THUMB_HEIGHT = 420;
 
 /**
  * Renders a small preview of every frame using the user's own shots, so the
@@ -32,7 +32,7 @@ export function useFrameThumbnails(
     if (!enabled) return;
     let cancelled = false;
     const layout = LAYOUT_MAP[layoutId];
-    const scale = Math.min(0.4, THUMB_HEIGHT / layout.canvasHeight);
+    const scale = Math.min(0.45, THUMB_HEIGHT / layout.canvasHeight);
 
     const run = async () => {
       for (const frame of FRAME_THEMES) {

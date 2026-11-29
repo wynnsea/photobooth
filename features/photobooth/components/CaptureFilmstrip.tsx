@@ -113,8 +113,14 @@ export function CaptureFilmstrip({
       </div>
 
       {/* Slots tray */}
-      <div className="mt-3 min-h-0 flex-1 overflow-y-auto">
-        <div className={`grid gap-2.5 ${isSingle ? "grid-cols-1" : "grid-cols-2"}`}>
+      <div className="mt-3 min-h-0 flex-1 lg:overflow-y-auto">
+        <div
+          className={`grid gap-2.5 ${
+            isSingle
+              ? "mx-auto w-full max-w-[260px] grid-cols-1 lg:max-w-none"
+              : "grid-cols-2 sm:grid-cols-4 lg:grid-cols-2"
+          }`}
+        >
           {Array.from({ length: layout.shotCount }, (_, idx) => {
             const shot = shots[idx];
             const isActiveTarget = activeSlotIndex === idx;
@@ -134,9 +140,10 @@ export function CaptureFilmstrip({
                   {shot ? (
                     <>
                       <img
+                        key={shot.id}
                         src={shot.dataUrl}
                         alt={`Foto ${idx + 1}`}
-                        className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                        className="animate-pop-in h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
                         style={{ filter: activeFilter.cssFilter }}
                       />
                       {!isCapturing && (

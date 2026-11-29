@@ -12,7 +12,6 @@ import type {
   SavedStripItem,
   StripCustomization,
 } from "../types/photobooth";
-import { BackdropDecor } from "./BackdropDecor";
 import { CameraStage } from "./CameraStage";
 import { CaptureFilmstrip } from "./CaptureFilmstrip";
 import { CustomizeStudio } from "./CustomizeStudio";
@@ -49,6 +48,28 @@ export function PhotoboothApp() {
     dateText: "",
     showBrandMark: true,
     roundedSlots: true,
+    outputMode: "strip",
+    posterThemeId: "zine-blue",
+    secondFrameId: null,
+    posterTitle: "",
+    collageThemeId: "ocean-waves",
+    collageLayoutId: "theme-default",
+    collagePhotoStyle: "theme-default",
+    collageBgOverride: "theme",
+    collageDecor: "full",
+    collageTitle: "",
+    collageSubtitle: "",
+    collagePhotoOrder: [0, 1, 2, 3],
+    collageBgImage: null,
+    collageUseShotAsBg: false,
+    collageShowChat: false,
+    collageChat1: "",
+    collageChat2: "",
+    collageShowTitle: true,
+    collageShowSubtitle: true,
+    collageSlotOverrides: {},
+    collageChatPos1: null,
+    collageChatPos2: null,
   });
 
   // Set client date safely after hydration (compatible with Next.js 16 cacheComponents)
@@ -201,7 +222,6 @@ export function PhotoboothApp() {
           />
         </svg>
       </div>
-      <BackdropDecor />
       <HeaderBar
         stage={stage}
         canCustomize={canCustomize}
@@ -216,9 +236,9 @@ export function PhotoboothApp() {
         onOpenHelp={() => setIsHelpOpen(true)}
       />
 
-      <main className="relative mx-auto w-full max-w-7xl min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-3 sm:px-6 lg:overflow-hidden lg:pb-6">
+      <main className="relative mx-auto w-full max-w-7xl min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-3 pb-8 pt-2.5 sm:px-6 sm:pt-3 lg:overflow-hidden lg:pb-6">
         {stage === "capture" ? (
-          <div className="grid grid-cols-1 gap-4 lg:h-full lg:grid-cols-12 lg:gap-5">
+          <div key="capture" className="animate-panel-in grid grid-cols-1 gap-4 lg:h-full lg:grid-cols-12 lg:gap-5">
             <div className="lg:col-span-8 lg:min-h-0">
               <CameraStage
                 videoRef={camera.videoRef}
@@ -265,17 +285,18 @@ export function PhotoboothApp() {
             </div>
           </div>
         ) : (
-          <CustomizeStudio
-            shots={capture.shots}
-            previewUrl={stripPreview.previewUrl}
-            isRendering={stripPreview.isRendering}
-            customization={customization}
-            onUpdateCustomization={updateCustomization}
-            onDownloadPng={stripPreview.downloadPng}
-            onCopyToClipboard={stripPreview.copyToClipboard}
-            onSaveToGallery={handleSaveToGallery}
-            onBackToCamera={() => setStage("capture")}
-          />
+          <div key="customize" className="animate-panel-in lg:h-full">
+            <CustomizeStudio
+              shots={capture.shots}
+              previewUrl={stripPreview.previewUrl}
+              isRendering={stripPreview.isRendering}
+              customization={customization}
+              onUpdateCustomization={updateCustomization}
+              onDownloadPng={stripPreview.downloadPng}
+              onSaveToGallery={handleSaveToGallery}
+              onBackToCamera={() => setStage("capture")}
+            />
+          </div>
         )}
       </main>
 

@@ -21,28 +21,31 @@ const STEPS = [
   {
     icon: FrameIcon,
     title: "Pilih frame karakter",
-    body: "Ada frame Genshin, Haikyu!!, Spy×Family, dan banyak lagi. Tulis caption kalau mau.",
+    body: "Ada frame Genshin, Haikyu!!, Spy×Family, dan banyak lagi. Mau lebih seru? Pilih “Poster” untuk menggabungkan 2 strip dalam satu poster bertema.",
   },
   {
     icon: DownloadIcon,
     title: "Download",
-    body: "Tekan “Download foto”, hasilnya tersimpan di HP atau laptop kamu. Gratis, tanpa daftar akun.",
+    body: "Tekan “Download”, hasilnya tersimpan di HP atau laptop kamu. Gratis, tanpa daftar akun.",
   },
 ];
 
 export function HowToGuide({ isOpen, onClose }: HowToGuideProps) {
-  if (!isOpen) return null;
-
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/25 p-0 backdrop-blur-sm sm:items-center sm:p-6"
+      aria-hidden={!isOpen}
+      className={`fixed inset-0 z-50 flex items-end justify-center bg-ink/25 p-0 backdrop-blur-sm transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:items-center sm:p-6 ${
+        isOpen ? "visible opacity-100" : "invisible pointer-events-none opacity-0"
+      }`}
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="howto-title"
     >
       <div
-        className="glass-card animate-strip-print max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-[32px] p-6 sm:rounded-[32px]"
+        className={`glass-card max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-[32px] p-5 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:rounded-[32px] sm:p-6 ${
+          isOpen ? "translate-y-0 scale-100 opacity-100" : "translate-y-6 scale-95 opacity-0"
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">

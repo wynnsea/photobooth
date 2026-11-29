@@ -6,12 +6,13 @@ import {
   CameraIcon,
   FlipIcon,
   GridIcon,
+  PaletteIcon,
   RefreshIcon,
   SwitchCameraIcon,
   TimerIcon,
   UploadIcon,
   XIcon,
-  } from "@/components/ui/icons";
+} from "@/components/ui/icons";
 import { FILTER_MAP } from "../constants/filters";
 import { LAYOUT_TEMPLATES } from "../constants/layouts";
 import type {
@@ -22,6 +23,7 @@ import type {
   TimerOption,
 } from "../types/photobooth";
 import { FilterBar } from "./FilterBar";
+import { WindowDots } from "./WindowDots";
 
 interface CameraStageProps {
   videoRef: RefObject<HTMLVideoElement | null>;
@@ -73,6 +75,7 @@ export function CameraStage({
   onUploadFiles,
 }: CameraStageProps) {
   const [showGrid, setShowGrid] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
   const uploadInputRef = useRef<HTMLInputElement | null>(null);
 
   const activeFilter = FILTER_MAP[activeFilterId];
@@ -112,7 +115,7 @@ export function CameraStage({
                   type="button"
                   disabled={isCapturing}
                   onClick={() => onSelectLayout(item.id)}
-                  className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${
+                  className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition sm:px-3.5 sm:text-sm ${
                     active
                       ? "bg-sea-500 text-white shadow-md shadow-sea-500/25"
                       : "text-ink-soft hover:bg-sea-100 hover:text-ink"
@@ -143,10 +146,17 @@ export function CameraStage({
 
       {/* Viewfinder card */}
       <div className="glass-card flex flex-col overflow-hidden rounded-[32px] p-2 lg:min-h-0 lg:flex-1">
-        <div className="flex items-center justify-center lg:min-h-0 lg:flex-1 lg:[container-type:size]">
+        <div className="flex shrink-0 items-center px-2.5 pb-1.5 pt-1">
+          <WindowDots />
+        </div>
+        <div className="flex items-center justify-center lg:min-h-0 lg:flex-1">
           <div
-            className="relative mx-auto w-full max-w-[calc(56dvh*var(--r))] overflow-hidden rounded-[26px] bg-sea-100 lg:w-[min(100cqw,calc(100cqh*var(--r)))] lg:max-w-none"
-            style={{ aspectRatio: ratio, ["--r" as string]: ratio }}
+            className={`relative mx-auto aspect-[var(--r)] w-full max-w-[min(100%,calc(50dvh*var(--r)))] overflow-hidden rounded-[22px] bg-sea-100 sm:rounded-[26px] lg:h-full ${
+              layout.shotCount === 1
+                ? "lg:w-auto lg:max-w-full"
+                : "lg:aspect-auto lg:w-full lg:max-w-none"
+            }`}
+            style={{ ["--r" as string]: ratio }}
           >
             <video
               ref={videoRef}
@@ -177,8 +187,13 @@ export function CameraStage({
               />
             )}
 
-            {showGrid && isReady && (
-              <div className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3">
+            {isReady && (
+              <div
+                aria-hidden="true"
+                className={`pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3 transition-opacity duration-200 ${
+                  showGrid ? "opacity-100" : "opacity-0"
+                }`}
+              >
                 {Array.from({ length: 9 }, (_, idx) => (
                   <div key={idx} className="border border-white/30" />
                 ))}
@@ -280,9 +295,43 @@ export function CameraStage({
           </div>
         </div>
 
+        {/* Optional expandable color filter tray */}
+        <div
+          aria-hidden={!showFilters}
+          className={`grid shrink-0 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            showFilters
+              ? "visible mt-2 grid-rows-[1fr] opacity-100"
+              : "invisible pointer-events-none mt-0 grid-rows-[0fr] opacity-0"
+          }`}
+        >
+          <div className="overflow-hidden">
+            <div
+              className={`rounded-2xl border border-sea-100 bg-white/80 px-3 py-2 backdrop-blur-sm transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                showFilters ? "translate-y-0 scale-100" : "translate-y-2 scale-[0.98]"
+              }`}
+            >
+              <div className="mb-1.5 flex items-center justify-between px-1">
+                <span className="text-xs font-semibold text-ink">
+                  Filter warna{" "}
+                  <span className="font-normal text-ink-soft">· {activeFilter.name}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowFilters(false)}
+                  aria-label="Tutup filter warna"
+                  className="flex h-6 w-6 items-center justify-center rounded-full text-ink-soft transition hover:bg-sea-100 hover:text-ink"
+                >
+                  <XIcon className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              <FilterBar activeFilterId={activeFilterId} onSelectFilter={onSelectFilter} />
+            </div>
+          </div>
+        </div>
+
         {/* Control dock */}
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 px-2 pb-1 pt-3">
-          <div className="flex items-center gap-1">
+        <div className="flex shrink-0 flex-col-reverse gap-2.5 px-1.5 pb-1 pt-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-2 sm:pt-2">
+          <div className="flex w-full items-center justify-around gap-0.5 sm:w-auto sm:justify-start sm:gap-1">
             <DockButton active={isMirrored} onClick={onToggleMirror} label="Cermin">
               <FlipIcon className="h-4 w-4" />
             </DockButton>
@@ -300,9 +349,16 @@ export function CameraStage({
             <DockButton onClick={() => uploadInputRef.current?.click()} label="Upload" disabled={isCapturing}>
               <UploadIcon className="h-4 w-4" />
             </DockButton>
+            <DockButton
+              active={showFilters}
+              onClick={() => setShowFilters((prev) => !prev)}
+              label="Filter"
+            >
+              <PaletteIcon className="h-4 w-4" />
+            </DockButton>
           </div>
 
-          <div className="flex flex-1 flex-col items-end gap-1 sm:flex-none">
+          <div className="flex w-full flex-col items-center gap-1 sm:w-auto sm:items-end">
             {isCapturing ? (
               <button
                 type="button"
@@ -341,17 +397,6 @@ export function CameraStage({
           </div>
         </div>
       </div>
-
-      {/* Live filter strip */}
-      <div className="glass-card shrink-0 rounded-3xl px-3 py-2.5">
-        <div className="mb-1.5 flex items-center justify-between px-1">
-          <span className="text-sm font-semibold text-ink">
-            Filter warna <span className="font-normal text-ink-soft">(opsional)</span>
-          </span>
-          <span className="text-xs font-semibold text-ink-soft">{activeFilter.name}</span>
-        </div>
-        <FilterBar activeFilterId={activeFilterId} onSelectFilter={onSelectFilter} />
-      </div>
     </section>
   );
 }
@@ -377,10 +422,10 @@ function DockButton({
       aria-label={label}
       aria-pressed={active}
       disabled={disabled}
-      className="group flex w-14 flex-col items-center gap-1 rounded-xl py-1 transition disabled:opacity-40 sm:w-16"
+      className="group flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1 transition disabled:opacity-40 sm:w-14 sm:flex-none md:w-16"
     >
       <span
-        className={`flex h-10 w-10 items-center justify-center rounded-full border transition ${
+        className={`flex h-9 w-9 items-center justify-center rounded-full border transition sm:h-10 sm:w-10 ${
           active
             ? "border-sea-500 bg-sea-500 text-white shadow-md shadow-sea-500/25"
             : "border-sea-200 bg-white text-ink-soft group-hover:border-sea-300 group-hover:text-ink"

@@ -62,7 +62,7 @@ export function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
-function drawRoundedRectPath(
+export function drawRoundedRectPath(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
@@ -80,7 +80,7 @@ function drawRoundedRectPath(
   ctx.closePath();
 }
 
-function drawImageCover(
+export function drawImageCover(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement,
   dx: number,
@@ -411,7 +411,7 @@ function renderStickerPack(
   ctx.restore();
 }
 
-function getDisplayFontFamily(): string {
+export function getDisplayFontFamily(): string {
   if (typeof document === "undefined") return "sans-serif";
   const value = getComputedStyle(document.documentElement)
     .getPropertyValue("--font-fredoka")
@@ -443,9 +443,23 @@ export interface RenderOptions {
   scale?: number;
 }
 
+/** The subset of customization a single strip needs (poster fields are ignored). */
+export type StripRenderOptions = Pick<
+  StripCustomization,
+  | "layoutId"
+  | "frameId"
+  | "filterId"
+  | "stickerPackId"
+  | "caption"
+  | "showDate"
+  | "dateText"
+  | "showBrandMark"
+  | "roundedSlots"
+>;
+
 export async function renderPhotoStrip(
   shots: (CapturedShot | null)[],
-  customization: StripCustomization,
+  customization: StripRenderOptions,
   options: RenderOptions = {},
 ): Promise<HTMLCanvasElement> {
   const layout = LAYOUT_MAP[customization.layoutId];
@@ -601,10 +615,10 @@ export async function renderPhotoStrip(
     ctx.fillText(customization.dateText.trim(), centerX, dateY);
   }
 
-  if (customization.showBrandMark) {
-    ctx.globalAlpha = 0.45;
-    ctx.font = `600 12px ${family}`;
-    ctx.fillText("♡ KROMA STUDIO ♡", centerX, layout.canvasHeight - 26);
+  if (scale >= 0.5) {
+    ctx.globalAlpha = 0.58;
+    ctx.font = `500 11px ${family}`;
+    ctx.fillText("photobooth by wynnsea", centerX, layout.canvasHeight - 16);
   }
 
   ctx.restore();

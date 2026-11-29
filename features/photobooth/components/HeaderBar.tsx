@@ -1,7 +1,7 @@
 "use client";
 
+import { WynnseaLogo } from "@/components/ui/wynnsea-logo";
 import {
-  CameraIcon,
   GalleryIcon,
   VolumeOffIcon,
   VolumeOnIcon,
@@ -36,22 +36,15 @@ export function HeaderBar({
 }: HeaderBarProps) {
   return (
     <header className="relative z-30 shrink-0">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-1.5 px-3 sm:h-16 sm:gap-3 sm:px-6">
         {/* Brand */}
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-sea-500 text-white shadow-lg shadow-sea-500/25">
-            <CameraIcon className="h-5 w-5" />
-          </div>
-          <div className="hidden leading-none sm:block">
-            <span className="font-display text-lg text-ink">KROMA</span>
-            <p className="mt-0.5 text-[11px] font-medium text-ink-soft">
-              photobooth by WYNNSEA <span className="font-jp">写真</span>
-            </p>
-          </div>
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <WynnseaLogo className="hidden h-10 w-auto text-ink sm:block" />
+          <WynnseaLogo showWordmark={false} className="h-8 w-auto text-ink sm:hidden" />
         </div>
 
         {/* Step indicator */}
-        <nav aria-label="Langkah" className="glass-card flex items-center gap-1 rounded-full p-1">
+        <nav aria-label="Langkah" className="glass-card flex min-w-0 items-center gap-1 rounded-full p-1">
           {STEPS.map((step, idx) => {
             const active = stage === step.id;
             const disabled = step.id === "customize" && !canCustomize;
@@ -63,7 +56,7 @@ export function HeaderBar({
                 onClick={() => onChangeStage(step.id)}
                 aria-current={active ? "step" : undefined}
                 title={disabled ? "Ambil foto dulu ya" : step.label}
-                className={`flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3.5 text-sm font-semibold transition-all ${
+                className={`flex items-center gap-1.5 rounded-full py-1 pl-1 pr-2.5 text-xs font-semibold transition-all sm:gap-2 sm:py-1.5 sm:pl-1.5 sm:pr-3.5 sm:text-sm ${
                   active
                     ? "bg-sea-500 text-white shadow-md shadow-sea-500/25"
                     : disabled
@@ -72,25 +65,26 @@ export function HeaderBar({
                 }`}
               >
                 <span
-                  className={`flex h-6 w-6 items-center justify-center rounded-full text-xs ${
+                  className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] sm:h-6 sm:w-6 sm:text-xs ${
                     active ? "bg-white text-sea-500" : "bg-sea-100 text-ink-soft"
                   }`}
                 >
                   {idx + 1}
                 </span>
-                <span className="hidden md:inline">{step.label}</span>
-                <span className="md:hidden">{step.short}</span>
+                <span className="hidden whitespace-nowrap lg:inline">{step.label}</span>
+                <span className="whitespace-nowrap lg:hidden">{step.short}</span>
               </button>
             );
           })}
         </nav>
 
         {/* Right controls */}
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={onOpenHelp}
-            className="glass-card flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-ink transition hover:text-sea-400"
+            aria-label="Cara pakai"
+            className="glass-card flex h-9 w-9 items-center justify-center gap-1.5 rounded-full px-0 text-sm font-semibold text-ink transition hover:text-sea-400 sm:h-10 sm:w-10 lg:w-auto lg:px-3"
           >
             <span className="flex h-5 w-5 items-center justify-center rounded-full bg-sea-500 text-[11px] font-bold text-white">
               ?
@@ -115,11 +109,11 @@ export function HeaderBar({
           <button
             type="button"
             onClick={onOpenGallery}
-            className="glass-card flex h-10 items-center gap-2 rounded-full pl-3 pr-1.5 text-sm font-semibold text-ink transition hover:text-sea-400"
+            className="glass-card flex h-9 items-center gap-1.5 rounded-full pl-2.5 pr-1 text-xs font-semibold text-ink transition hover:text-sea-400 sm:h-10 sm:gap-2 sm:pl-3 sm:pr-1.5 sm:text-sm"
           >
             <GalleryIcon className="h-4 w-4" />
-            <span className="hidden sm:inline">Galeri</span>
-            <span className="flex h-7 min-w-7 items-center justify-center rounded-full bg-sea-100 px-2 text-xs font-bold text-ink">
+            <span className="hidden sm:inline">Draft</span>
+            <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-sea-100 px-1.5 text-xs font-bold text-ink sm:h-7 sm:min-w-7 sm:px-2">
               {savedCount}
             </span>
           </button>

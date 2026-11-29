@@ -17,8 +17,6 @@ export function GalleryDrawer({
   onClose,
   onRemoveItem,
 }: GalleryDrawerProps) {
-  if (!isOpen) return null;
-
   const triggerDownload = (item: SavedStripItem) => {
     const link = document.createElement("a");
     link.href = item.dataUrl;
@@ -30,29 +28,34 @@ export function GalleryDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-ink/20 backdrop-blur-sm"
+      aria-hidden={!isOpen}
+      className={`fixed inset-0 z-50 flex justify-end bg-ink/20 backdrop-blur-sm transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        isOpen ? "visible opacity-100" : "invisible pointer-events-none opacity-0"
+      }`}
       onClick={onClose}
     >
       <div
-        className="animate-drawer-in flex h-full w-full max-w-md flex-col bg-sea-50/95 shadow-2xl shadow-sea-500/20 backdrop-blur-xl sm:rounded-l-[32px]"
+        className={`flex h-full w-full max-w-md flex-col bg-sea-50/95 shadow-2xl shadow-sea-500/20 backdrop-blur-xl transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:rounded-l-[32px] ${
+          isOpen ? "translate-x-0" : "translate-x-full"
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex shrink-0 items-center justify-between px-5 pb-3 pt-5">
+        <div className="flex shrink-0 items-center justify-between px-4 pb-3 pt-5 sm:px-5">
           <div>
-            <h2 className="font-display text-xl font-medium text-ink">Galeri kamu</h2>
+            <h2 className="font-display text-xl font-medium text-ink">Draft kamu</h2>
             <p className="text-xs text-ink-soft">Hilang kalau halaman ditutup, jadi download yang kamu suka.</p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup galeri"
+            aria-label="Tutup draft"
             className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-ink-soft shadow-sm transition hover:text-sea-600"
           >
             <XIcon className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-5 sm:px-5">
           {items.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center text-center">
               <div className="animate-float-soft flex h-16 w-16 items-center justify-center rounded-3xl bg-white text-sea-400 shadow-lg shadow-sea-500/15">
@@ -60,7 +63,7 @@ export function GalleryDrawer({
               </div>
               <p className="mt-4 font-display text-lg font-medium text-ink">Masih kosong nih</p>
               <p className="mt-1 max-w-xs text-xs text-ink-soft">
-                Setelah memilih frame, tekan &ldquo;Simpan ke galeri&rdquo; supaya fotomu muncul di sini.
+                Setelah memilih frame, tekan &ldquo;Simpan draft&rdquo; supaya fotomu muncul di sini.
               </p>
             </div>
           ) : (

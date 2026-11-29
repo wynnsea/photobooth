@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { captureRawVideoFrame, loadImage } from "../lib/canvas-renderer";
 import { playCountdownBeep, playShutterSound } from "../lib/sound-effects";
@@ -22,14 +22,13 @@ function createShotId(): string {
   return `shot-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-function resizeShotsArray(
+/** Ensures the backing shot pool is at least `minLen` without dropping extra slots. */
+function ensurePoolSize(
   prev: (CapturedShot | null)[],
-  targetCount: number,
+  minLen: number,
 ): (CapturedShot | null)[] {
-  const next: (CapturedShot | null)[] = Array.from({ length: targetCount }, (_, i) =>
-    prev[i] ?? null,
-  );
-  return next;
+  const targetLen = Math.max(prev.length, minLen);
+  return Array.from({ length: targetLen }, (_, i) => prev[i] ?? null);
 }
 
 export function useCaptureSession({
@@ -40,7 +39,7 @@ export function useCaptureSession({
   soundEnabled,
   onSessionComplete,
 }: UseCaptureSessionOptions) {
-  const [shots, setShots] = useState<(CapturedShot | null)[]>(() =>
+  const [shotPool, setShotPool] = useState<(CapturedShot | null)[]>(() =>
     Array.from({ length: shotCount }, () => null),
   );
   const [timerSeconds, setTimerSeconds] = useState<TimerOption>(3);
@@ -51,6 +50,11 @@ export function useCaptureSession({
 
   const cancelledRef = useRef(false);
   const timeoutsRef = useRef<number[]>([]);
+
+  const shots = useMemo(
+    () => Array.from({ length: shotCount }, (_, i) => shotPool[i] ?? null),
+    [shotPool, shotCount],
+  );
 
   const clearPendingTimers = useCallback(() => {
     timeoutsRef.current.forEach((id) => window.clearTimeout(id));
@@ -81,7 +85,7 @@ export function useCaptureSession({
       setIsCapturing(false);
       setCountdownValue(null);
       setActiveSlotIndex(null);
-      setShots((prev) => resizeShotsArray(prev, nextCount));
+      setShotPool((prev) => ensurePoolSize(prev, nextCount));
     },
     [clearPendingTimers],
   );
@@ -107,8 +111,8 @@ export function useCaptureSession({
       triggerFlash();
 
       const captured = captureRawVideoFrame(video, isMirrored, createShotId());
-      setShots((prev) => {
-        const next = resizeShotsArray(prev, shotCount);
+      setShotPool((prev) => {
+        const next = ensurePoolSize(prev, Math.max(shotCount, slotIndex + 1));
         next[slotIndex] = captured;
         return next;
       });
@@ -142,19 +146,24 @@ export function useCaptureSession({
   const startAutoSession = useCallback(async () => {
     if (isCapturing || !isCameraReady) return;
 
-    const current = resizeShotsArray(shots, shotCount);
-    const emptyIndices = current
+    const emptyIndices = shots
       .map((shot, idx) => (shot === null ? idx : -1))
       .filter((idx) => idx !== -1);
 
-    // If all slots are already filled, clear and start a fresh sequence
+    // If all visible slots are already filled, clear visible slots and start a fresh sequence
     const targetIndices =
       emptyIndices.length > 0
         ? emptyIndices
         : Array.from({ length: shotCount }, (_, idx) => idx);
 
     if (emptyIndices.length === 0) {
-      setShots(Array.from({ length: shotCount }, () => null));
+      setShotPool((prev) => {
+        const next = ensurePoolSize(prev, shotCount);
+        for (let i = 0; i < shotCount; i++) {
+          next[i] = null;
+        }
+        return next;
+      });
     }
 
     cancelledRef.current = false;
@@ -218,31 +227,31 @@ export function useCaptureSession({
       if (isCameraReady) {
         void captureSingleSlot(slotIndex);
       } else {
-        setShots((prev) => {
-          const next = [...prev];
+        setShotPool((prev) => {
+          const next = ensurePoolSize(prev, Math.max(shotCount, slotIndex + 1));
           next[slotIndex] = null;
           return next;
         });
       }
     },
-    [captureSingleSlot, isCameraReady, isCapturing],
+    [captureSingleSlot, isCameraReady, isCapturing, shotCount],
   );
 
   const clearSlot = useCallback(
     (slotIndex: number) => {
       if (isCapturing) return;
-      setShots((prev) => {
-        const next = [...prev];
+      setShotPool((prev) => {
+        const next = ensurePoolSize(prev, Math.max(shotCount, slotIndex + 1));
         next[slotIndex] = null;
         return next;
       });
     },
-    [isCapturing],
+    [isCapturing, shotCount],
   );
 
   const clearAllShots = useCallback(() => {
     cancelSession();
-    setShots(Array.from({ length: shotCount }, () => null));
+    setShotPool((prev) => Array.from({ length: Math.max(prev.length, shotCount) }, () => null));
   }, [cancelSession, shotCount]);
 
   const setShotsFromFiles = useCallback(
@@ -277,12 +286,12 @@ export function useCaptureSession({
         ),
       );
 
-      setShots((prev) => {
-        const next = resizeShotsArray(prev, shotCount);
+      setShotPool((prev) => {
+        const next = ensurePoolSize(prev, shotCount);
         let cursor =
           typeof startSlotIndex === "number"
             ? startSlotIndex
-            : next.findIndex((item) => item === null);
+            : next.slice(0, shotCount).findIndex((item) => item === null);
 
         if (cursor === -1) cursor = 0;
 
