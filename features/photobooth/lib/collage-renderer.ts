@@ -1,6 +1,7 @@
 import { FILTER_MAP } from "../constants/filters";
 import type {
   CapturedShot,
+  CharacterId,
   CollageBgOverride,
   CollageDecorLevel,
   CollageLayoutId,
@@ -12,10 +13,11 @@ import type {
 import {
   drawImageCover,
   drawRoundedRectPath,
+  fitSingleLine,
   getDisplayFontFamily,
   loadImage,
 } from "./canvas-renderer";
-import { heartPath, starPath } from "./character-art";
+import { drawCharacterSticker, heartPath, preloadCharacterAssets, starPath } from "./character-art";
 
 export const COLLAGE_W = 1080;
 export const COLLAGE_H = 1920;
@@ -121,6 +123,31 @@ export const COLLAGE_LAYOUTS: CollageLayoutDef[] = [
       { cx: 650, cy: 500, w: 470, h: 580, rot: 0.08 },
       { cx: 390, cy: 1030, w: 460, h: 560, rot: -0.14 },
       { cx: 730, cy: 1440, w: 480, h: 640, rot: 0 },
+    ],
+  },
+  {
+    id: "manga-6",
+    name: "Manga 6 Panel",
+    subtitle: "6 panel komik, 2 kolom",
+    slots: [
+      { cx: 290, cy: 480, w: 440, h: 400, rot: -0.02 },
+      { cx: 790, cy: 480, w: 440, h: 400, rot: 0.015 },
+      { cx: 290, cy: 940, w: 440, h: 400, rot: 0.015 },
+      { cx: 790, cy: 940, w: 440, h: 400, rot: -0.02 },
+      { cx: 290, cy: 1400, w: 440, h: 400, rot: -0.015 },
+      { cx: 790, cy: 1400, w: 440, h: 400, rot: 0.02 },
+    ],
+  },
+  {
+    id: "sparkle-5",
+    name: "Sparkle 5",
+    subtitle: "1 foto besar + 2 kotak + 2 bulat",
+    slots: [
+      { cx: 540, cy: 600, w: 700, h: 520, rot: -0.01 },
+      { cx: 300, cy: 1130, w: 400, h: 380, rot: -0.05 },
+      { cx: 780, cy: 1150, w: 400, h: 380, rot: 0.05 },
+      { cx: 300, cy: 1560, w: 260, h: 260, rot: 0, shape: "circle" },
+      { cx: 780, cy: 1560, w: 260, h: 260, rot: 0, shape: "circle" },
     ],
   },
 ];
@@ -492,12 +519,40 @@ function drawTapeStrip(ctx: Ctx, cx: number, cy: number, w: number, rot: number,
   ctx.restore();
 }
 
-function drawQuotePill(ctx: Ctx, cx: number, cy: number, text: string, bg: string, fg: string, rot = 0, size = 34) {
+interface Box { x: number; y: number; w: number; h: number }
+
+/**
+ * Text pills / chat bubbles drawn during the current render. The date pill uses
+ * this to pick a free spot instead of landing on top of a long quote or chat.
+ * Reset right before the synchronous text-drawing tail of renderCollage.
+ */
+let occupiedBoxes: Box[] = [];
+const boxesOverlap = (a: Box, b: Box, pad = 10) =>
+  a.x < b.x + b.w + pad && b.x < a.x + a.w + pad && a.y < b.y + b.h + pad && b.y < a.y + a.h + pad;
+
+/** Widest centred run at `cx` that still stays inside the canvas margins. */
+function centeredMaxWidth(cx: number, margin = 40) {
+  return Math.max(120, 2 * Math.min(cx - margin, COLLAGE_W - margin - cx));
+}
+
+function drawQuotePill(ctx: Ctx, cx: number, cy: number, rawText: string, bg: string, fg: string, rot = 0, maxSize = 34) {
   ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(rot);
-  ctx.font = `700 ${size}px ${font("rounded")}`;
+  const size = maxSize;
+  const margin = 32;
+  const { text } = fitSingleLine(
+    ctx,
+    rawText,
+    (s) => `700 ${s}px ${font("rounded")}`,
+    maxSize,
+    Math.max(16, Math.round(maxSize * 0.6)),
+    COLLAGE_W - margin * 2 - size * 1.6,
+  );
   const w = ctx.measureText(text).width + size * 1.6;
+  // Long pills slide inward instead of running off the edge.
+  const safeCx = Math.min(COLLAGE_W - margin - w / 2, Math.max(margin + w / 2, cx));
+  occupiedBoxes.push({ x: safeCx - w / 2, y: cy - (size * 1.9) / 2, w, h: size * 1.9 });
+  ctx.translate(safeCx, cy);
+  ctx.rotate(rot);
   const h = size * 1.9;
   ctx.shadowColor = "rgba(15, 23, 42, 0.22)";
   ctx.shadowBlur = 16;
@@ -513,11 +568,18 @@ function drawQuotePill(ctx: Ctx, cx: number, cy: number, text: string, bg: strin
   ctx.restore();
 }
 
-function drawScriptHeadline(ctx: Ctx, cx: number, cy: number, text: string, color: string, outline: string | null, rot = 0, size = 96) {
+function drawScriptHeadline(ctx: Ctx, cx: number, cy: number, rawText: string, color: string, outline: string | null, rot = 0, maxSize = 96) {
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(rot);
-  ctx.font = `600 ${size}px ${font("serif")}`;
+  const { text, size } = fitSingleLine(
+    ctx,
+    rawText,
+    (s) => `600 ${s}px ${font("serif")}`,
+    maxSize,
+    Math.max(28, Math.round(maxSize * 0.45)),
+    centeredMaxWidth(cx, 48),
+  );
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.lineJoin = "round";
@@ -531,6 +593,102 @@ function drawScriptHeadline(ctx: Ctx, cx: number, cy: number, text: string, colo
   ctx.shadowColor = "transparent";
   ctx.fillStyle = color;
   ctx.fillText(text, 0, 0);
+  ctx.restore();
+}
+
+/** Bold rounded lettering with a thick outline (manga / sports title style). */
+function drawOutlinedText(
+  ctx: Ctx,
+  rawText: string,
+  cx: number,
+  cy: number,
+  maxSize: number,
+  fill: string,
+  stroke: string,
+  rot = 0,
+  shadow = false,
+  maxWidth = COLLAGE_W - 120,
+) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(rot);
+  const { text, size } = fitSingleLine(
+    ctx,
+    rawText,
+    (s) => `800 ${s}px ${font("rounded")}`,
+    maxSize,
+    Math.max(24, Math.round(maxSize * 0.45)),
+    maxWidth,
+  );
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.lineJoin = "round";
+  if (shadow) {
+    ctx.fillStyle = stroke;
+    ctx.fillText(text, size * 0.06, size * 0.08);
+  }
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = size * 0.2;
+  ctx.strokeText(text, 0, 0);
+  ctx.fillStyle = fill;
+  ctx.fillText(text, 0, 0);
+  ctx.restore();
+}
+
+/** Spiky comic "impact" burst. */
+function drawComicBurst(ctx: Ctx, cx: number, cy: number, r: number, fill: string, ink: string) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.beginPath();
+  const spikes = 14;
+  for (let i = 0; i <= spikes * 2; i++) {
+    const a = (Math.PI * i) / spikes;
+    const rr = i % 2 === 0 ? r : r * 0.66;
+    ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+  }
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 6;
+  ctx.lineJoin = "round";
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Simple yellow/blue volleyball. */
+function drawVolleyball(ctx: Ctx, cx: number, cy: number, r: number, rot = 0) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(rot);
+  ctx.shadowColor = "rgba(15, 23, 42, 0.25)";
+  ctx.shadowBlur = 12;
+  ctx.shadowOffsetY = 5;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fillStyle = "#FDE047";
+  ctx.fill();
+  ctx.shadowColor = "transparent";
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = "#2563EB";
+  ctx.beginPath();
+  ctx.ellipse(-r * 0.15, -r * 0.9, r * 1.2, r * 0.55, 0.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(r * 0.6, r * 0.75, r * 0.9, r * 0.4, -0.9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = "#1E293B";
+  ctx.lineWidth = r * 0.07;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(-r * 0.9, r * 0.2, r * 1.1, -1.1, 0.5);
+  ctx.moveTo(r * 0.95, -r * 0.3);
+  ctx.arc(r * 1.6, r * 0.9, r * 1.4, 3.6, 4.2);
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -779,22 +937,46 @@ function drawCalloutTag(ctx: Ctx, x1: number, y1: number, x2: number, y2: number
   ctx.restore();
 }
 
-function wrapTextLines(ctx: Ctx, text: string, maxWidth: number): string[] {
-  const words = text.trim().split(/\s+/);
+/**
+ * Word-wraps text to maxWidth. Words longer than a line (e.g. "wkwkwkwkwk…")
+ * are broken by character, and anything past maxLines ends with an ellipsis.
+ */
+function wrapTextLines(ctx: Ctx, text: string, maxWidth: number, maxLines = 4): string[] {
+  const fits = (t: string) => ctx.measureText(t).width <= maxWidth;
+  const words = text.trim().split(/\s+/).filter(Boolean);
   const lines: string[] = [];
   let line = "";
   for (const word of words) {
     const candidate = line ? `${line} ${word}` : word;
-    if (ctx.measureText(candidate).width <= maxWidth) {
+    if (fits(candidate)) {
       line = candidate;
-    } else {
-      if (line) lines.push(line);
-      line = word;
+      continue;
     }
+    if (line) lines.push(line);
+    line = "";
+    // Break an over-long word across as many lines as it needs.
+    let chunk = "";
+    for (const ch of Array.from(word)) {
+      if (fits(chunk + ch)) {
+        chunk += ch;
+      } else {
+        lines.push(chunk);
+        chunk = ch;
+      }
+    }
+    line = chunk;
   }
   if (line) lines.push(line);
-  return lines.slice(0, 4);
+  if (lines.length <= maxLines) return lines;
+  const kept = lines.slice(0, maxLines);
+  let last = kept[maxLines - 1];
+  while (last.length > 1 && !fits(`${last.trimEnd()}…`)) last = Array.from(last).slice(0, -1).join("");
+  kept[maxLines - 1] = `${last.trimEnd()}…`;
+  return kept;
 }
+
+/** Bubbles never sit over the date pill / "photobooth by wynnsea" line. */
+const CHAT_BOTTOM_SAFE = 150;
 
 export const DEFAULT_CHAT_POS_1: CollagePoint = { x: 48, y: 385 };
 export const DEFAULT_CHAT_POS_2: CollagePoint = { x: 52, y: 1590 };
@@ -816,7 +998,17 @@ function drawChatBubbles(
     const bw = singleLine ? textW + timeW + 56 : Math.min(maxBubbleW, Math.max(textW + 40, 170));
     const bh = singleLine ? 56 : lines.length * lineH + 34;
     const cx = Math.min(COLLAGE_W - bw - 16, Math.max(16, x));
-    const cy = Math.min(COLLAGE_H - bh - 16, Math.max(16, y));
+    const maxY = COLLAGE_H - bh - CHAT_BOTTOM_SAFE;
+    let cy = Math.min(maxY, Math.max(16, y));
+    // Nudge the bubble off any quote pill / earlier bubble it would cover.
+    for (let tries = 0; tries < 4; tries++) {
+      const hit = occupiedBoxes.find((o) => boxesOverlap(o, { x: cx, y: cy, w: bw, h: bh }, 6));
+      if (!hit) break;
+      const below = hit.y + hit.h + 12;
+      const above = hit.y - bh - 12;
+      cy = below <= maxY ? below : Math.max(16, above);
+    }
+    occupiedBoxes.push({ x: cx, y: cy, w: bw, h: bh });
     ctx.shadowColor = "rgba(15, 23, 42, 0.22)";
     ctx.shadowBlur = 16;
     ctx.shadowOffsetY = 5;
@@ -854,7 +1046,7 @@ function drawChatBubbles(
     for (const part of parts.slice(0, 2)) {
       ctx.save();
       ctx.font = `600 26px ${font("sans")}`;
-      const lines = wrapTextLines(ctx, part, 420);
+      const lines = wrapTextLines(ctx, part, 420, 3);
       ctx.restore();
       const bh = drawBubble(bx, cy, lines, "19:19", 470);
       cy += bh + 12;
@@ -867,7 +1059,7 @@ function drawChatBubbles(
     const by = Math.min(COLLAGE_H - 120, Math.max(24, p2.y));
     ctx.save();
     ctx.font = `600 26px ${font("sans")}`;
-    const lines = wrapTextLines(ctx, msg2.trim(), 430);
+    const lines = wrapTextLines(ctx, msg2.trim(), 430, 4);
     ctx.restore();
     drawBubble(bx, by, lines, "19:21", 490);
   }
@@ -906,6 +1098,10 @@ function drawScallopedMatPath(ctx: Ctx, x: number, y: number, w: number, h: numb
 
 export interface CollageThemeDef {
   id: CollageThemeId;
+  /** Shown as a filter chip in the theme picker (defaults to "aesthetic"). */
+  category?: "aesthetic" | "anime";
+  /** Character stickers this theme draws; preloaded before painting. */
+  characters?: CharacterId[];
   name: string;
   description: string;
   swatch: string;
@@ -1284,10 +1480,10 @@ export const COLLAGE_THEMES: CollageThemeDef[] = [
         drawRoundedRectPath(ctx, 470, 1730, 380, 96, 14);
         ctx.fill();
         ctx.fillStyle = "#FFF1F2";
-        ctx.font = `600 36px ${font("serif")}`;
+        const fittedSub = fitSingleLine(ctx, subtitle, (s) => `600 ${s}px ${font("serif")}`, 36, 20, 340);
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(subtitle, 660, 1778);
+        ctx.fillText(fittedSub.text, 660, 1778);
         ctx.restore();
       }
       void slots;
@@ -1622,13 +1818,13 @@ export const COLLAGE_THEMES: CollageThemeDef[] = [
       }
       if (subtitle) {
         ctx.save();
-        ctx.font = `italic 600 50px ${font("serif")}`;
+        const fittedSub = fitSingleLine(ctx, subtitle, (s) => `italic 600 ${s}px ${font("serif")}`, 50, 26, centeredMaxWidth(370));
         ctx.fillStyle = "#FFFFFF";
         ctx.shadowColor = "rgba(15, 23, 42, 0.48)";
         ctx.shadowBlur = 14;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(subtitle, 370, 1775);
+        ctx.fillText(fittedSub.text, 370, 1775);
         ctx.restore();
       }
     },
@@ -1695,6 +1891,369 @@ export const COLLAGE_THEMES: CollageThemeDef[] = [
       if (title) {
         drawScriptHeadline(ctx, 540, 1685, title, "#FFFFFF", "rgba(15, 23, 42, 0.35)", -0.02, 92);
       }
+    },
+  },
+  // ── Anime themes ─────────────────────────────────────────
+  {
+    id: "manga-panel",
+    category: "anime",
+    name: "Manga Panel",
+    description: "Halaman komik, screentone, garis aksi + Forger Family",
+    swatch: "repeating-radial-gradient(circle at 30% 30%, #FFFFFF 0 3px, #E5E7EB 3px 6px)",
+    defaultLayout: "manga-6",
+    defaultPhotoStyle: "clean",
+    defaultTitle: "WAKU WAKU!",
+    defaultSubtitle: "misi hari ini: happy",
+    accentColor: "#111827",
+    inkColor: "#111827",
+    brandColor: "#111827",
+    characters: ["anya", "yor", "loid"],
+    paintUnder(ctx, rand, bg, hasBgPhoto, decor) {
+      if (hasBgPhoto) {
+        // Blurred photo already fills the page
+      } else if (bg === "theme") {
+        ctx.fillStyle = "#FAFAF7";
+        ctx.fillRect(0, 0, COLLAGE_W, COLLAGE_H);
+        // Halftone screentone, denser toward the corners
+        ctx.fillStyle = "rgba(17, 24, 39, 0.10)";
+        for (let y = 0; y < COLLAGE_H; y += 22) {
+          for (let x = (y / 22) % 2 ? 11 : 0; x < COLLAGE_W; x += 22) {
+            const d = Math.hypot(x - COLLAGE_W / 2, y - COLLAGE_H / 2) / 1100;
+            const r = Math.max(0, d * 5.2 - 1.2);
+            if (r <= 0.2) continue;
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      } else {
+        paintCustomBg(ctx, bg, rand);
+      }
+      if (decor !== "none") {
+        // Radial speed lines bursting from the middle
+        ctx.save();
+        ctx.strokeStyle = "rgba(17, 24, 39, 0.16)";
+        for (let i = 0; i < 120; i++) {
+          const a = rand() * Math.PI * 2;
+          const r0 = 520 + rand() * 260;
+          ctx.lineWidth = 1 + rand() * 4;
+          ctx.beginPath();
+          ctx.moveTo(COLLAGE_W / 2 + Math.cos(a) * r0, COLLAGE_H / 2 + Math.sin(a) * r0);
+          ctx.lineTo(COLLAGE_W / 2 + Math.cos(a) * 1500, COLLAGE_H / 2 + Math.sin(a) * 1500);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    },
+    paintOver(ctx, rand, slots, decor, title, subtitle) {
+      // Thick ink borders turn every photo into a manga panel
+      for (const s of slots) {
+        ctx.save();
+        ctx.translate(s.cx, s.cy);
+        ctx.rotate(s.rot);
+        ctx.strokeStyle = "#111827";
+        ctx.lineWidth = 9;
+        if (s.shape === "circle") {
+          ctx.beginPath();
+          ctx.ellipse(0, 0, s.w / 2, s.h / 2, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        } else {
+          ctx.strokeRect(-s.w / 2, -s.h / 2, s.w, s.h);
+        }
+        ctx.restore();
+      }
+      if (decor !== "none") {
+        drawCharacterSticker(ctx, "anya", 910, 1690, 190, 0.08);
+        drawComicBurst(ctx, 170, 1690, 100, "#FDE047", "#111827");
+        drawOutlinedText(ctx, "BOOM!", 170, 1690, 40, "#111827", "#FFFFFF", -0.12, false, 150);
+      }
+      if (decor === "full") {
+        drawCharacterSticker(ctx, "yor", 540, 710, 130, -0.12);
+        drawCharacterSticker(ctx, "loid", 540, 1170, 130, 0.1);
+        drawSparkle(ctx, 900, 1530, 26, "#111827");
+        drawSparkle(ctx, 70, 1500, 20, "#111827");
+      }
+      if (title) drawOutlinedText(ctx, title, COLLAGE_W / 2, 135, 100, "#111827", "#FFFFFF", -0.03, true);
+      if (subtitle) drawQuotePill(ctx, COLLAGE_W / 2, 228, subtitle, "#111827", "#FFFFFF", 0.02, 26);
+      void rand;
+    },
+  },
+  {
+    id: "teyvat-starlight",
+    category: "anime",
+    name: "Teyvat Starlight",
+    description: "Langit malam emas, rasi bintang + Paimon & teman",
+    swatch: "radial-gradient(circle at 70% 20%, #FDE68A 0 6%, transparent 7%), linear-gradient(160deg, #1E1B4B, #312E81 55%, #7C3AED)",
+    defaultLayout: "sparkle-5",
+    defaultPhotoStyle: "thin-white",
+    defaultTitle: "Ad Astra",
+    defaultSubtitle: "travel buddies ✦",
+    accentColor: "#FBBF24",
+    inkColor: "#FEF3C7",
+    brandColor: "#FEF3C7",
+    characters: ["paimon", "gi-furina", "gi-nahida", "gi-klee"],
+    paintUnder(ctx, rand, bg, hasBgPhoto, decor) {
+      if (hasBgPhoto) {
+        // Blurred photo already fills the page
+      } else if (bg === "theme") {
+        const g = ctx.createLinearGradient(0, 0, 0, COLLAGE_H);
+        g.addColorStop(0, "#0F0C2E");
+        g.addColorStop(0.55, "#2E1F6B");
+        g.addColorStop(1, "#5B2A86");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, COLLAGE_W, COLLAGE_H);
+        for (let i = 0; i < 260; i++) {
+          ctx.fillStyle = `rgba(255, 244, 214, ${0.25 + rand() * 0.6})`;
+          ctx.beginPath();
+          ctx.arc(rand() * COLLAGE_W, rand() * COLLAGE_H, 0.8 + rand() * 2.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else {
+        paintCustomBg(ctx, bg, rand);
+      }
+      if (decor !== "none") {
+        // Gold constellation threads
+        ctx.save();
+        ctx.strokeStyle = "rgba(251, 191, 36, 0.45)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 10]);
+        const pts: [number, number][] = [[80, 330], [260, 220], [470, 300], [640, 180], [880, 260], [1010, 420]];
+        ctx.beginPath();
+        pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+        ctx.stroke();
+        ctx.setLineDash([]);
+        for (const [x, y] of pts) drawSparkle(ctx, x, y, 14, "#FDE68A");
+        ctx.restore();
+        // Gold corner filigree
+        ctx.save();
+        ctx.strokeStyle = "rgba(251, 191, 36, 0.8)";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(28, 28, COLLAGE_W - 56, COLLAGE_H - 56);
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(42, 42, COLLAGE_W - 84, COLLAGE_H - 84);
+        ctx.restore();
+      }
+    },
+    paintOver(ctx, _rand, _slots, decor, title, subtitle) {
+      if (decor !== "none") {
+        drawCharacterSticker(ctx, "paimon", 960, 420, 170, 0.12);
+        drawCharacterSticker(ctx, "gi-klee", 120, 820, 160, -0.1);
+      }
+      if (decor === "full") {
+        drawCharacterSticker(ctx, "gi-furina", 540, 1560, 170, 0.06);
+        drawCharacterSticker(ctx, "gi-nahida", 95, 1390, 140, -0.04);
+        drawStickerStar(ctx, 985, 600, 28, "#FBBF24", 0.2, "#FEF3C7");
+        drawStickerStar(ctx, 980, 1400, 24, "#FBBF24", -0.2, "#FEF3C7");
+      }
+      if (title) drawScriptHeadline(ctx, COLLAGE_W / 2, 135, title, "#FDE68A", "rgba(30, 27, 75, 0.85)", -0.02, 96);
+      if (subtitle) drawQuotePill(ctx, COLLAGE_W / 2, 240, subtitle, "#FBBF24", "#1E1B4B", 0, 28);
+    },
+  },
+  {
+    id: "fly-high-court",
+    category: "anime",
+    name: "Fly High Court",
+    description: "Lapangan voli oranye, net, bola + Karasuno",
+    swatch: "repeating-linear-gradient(90deg, rgba(255,255,255,0.5) 0 3px, transparent 3px 40px), linear-gradient(160deg, #FB923C, #EA580C 60%, #111827)",
+    defaultLayout: "diagonal-4",
+    defaultPhotoStyle: "polaroid",
+    defaultTitle: "FLY HIGH!",
+    defaultSubtitle: "satu tim, satu bola",
+    accentColor: "#EA580C",
+    inkColor: "#FFFFFF",
+    brandColor: "#FFFFFF",
+    characters: ["hinata", "kageyama", "bokuto", "kenma"],
+    paintUnder(ctx, rand, bg, hasBgPhoto, decor) {
+      if (hasBgPhoto) {
+        // Blurred photo already fills the page
+      } else if (bg === "theme") {
+        const g = ctx.createLinearGradient(0, 0, COLLAGE_W, COLLAGE_H);
+        g.addColorStop(0, "#FDBA74");
+        g.addColorStop(0.5, "#F97316");
+        g.addColorStop(1, "#C2410C");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, COLLAGE_W, COLLAGE_H);
+        paintPaperGrain(ctx, rand, 1400);
+      } else {
+        paintCustomBg(ctx, bg, rand);
+      }
+      if (decor !== "none") {
+        // Court lines + net band across the middle
+        ctx.save();
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.75)";
+        ctx.lineWidth = 10;
+        ctx.strokeRect(60, 330, COLLAGE_W - 120, COLLAGE_H - 560);
+        ctx.beginPath();
+        ctx.moveTo(60, 760);
+        ctx.lineTo(COLLAGE_W - 60, 760);
+        ctx.moveTo(60, 1260);
+        ctx.lineTo(COLLAGE_W - 60, 1260);
+        ctx.stroke();
+        ctx.fillStyle = "rgba(17, 24, 39, 0.8)";
+        ctx.fillRect(0, 990, COLLAGE_W, 40);
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+        ctx.lineWidth = 2;
+        for (let x = 0; x < COLLAGE_W; x += 22) {
+          ctx.beginPath();
+          ctx.moveTo(x, 990);
+          ctx.lineTo(x, 1030);
+          ctx.stroke();
+        }
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 984, COLLAGE_W, 8);
+        ctx.restore();
+      }
+    },
+    paintOver(ctx, _rand, _slots, decor, title, subtitle) {
+      if (decor !== "none") {
+        drawVolleyball(ctx, 925, 205, 62, 0.4);
+        drawCharacterSticker(ctx, "hinata", 540, 860, 200, -0.06);
+        drawCharacterSticker(ctx, "kageyama", 540, 1720, 180, 0.05);
+      }
+      if (decor === "full") {
+        drawCharacterSticker(ctx, "bokuto", 120, 1060, 160, -0.12);
+        drawCharacterSticker(ctx, "kenma", 960, 1010, 150, 0.12);
+        drawVolleyball(ctx, 150, 1610, 44, -0.3);
+      }
+      if (title) drawOutlinedText(ctx, title, COLLAGE_W / 2, 175, 112, "#FFFFFF", "#111827", -0.04, true);
+      if (subtitle) drawQuotePill(ctx, COLLAGE_W / 2, 285, subtitle, "#111827", "#FDBA74", 0.02, 28);
+    },
+  },
+  {
+    id: "wisteria-night",
+    category: "anime",
+    name: "Wisteria Night",
+    description: "Malam ungu, bunga wisteria, motif kotak hijau-hitam",
+    swatch: "linear-gradient(180deg, #C4B5FD 0 18%, transparent 18%), linear-gradient(160deg, #1E1B4B, #3B0764 70%, #111827)",
+    defaultLayout: "hero-4",
+    defaultPhotoStyle: "white-stamp",
+    defaultTitle: "Kimetsu Day",
+    defaultSubtitle: "breath of friendship",
+    accentColor: "#A78BFA",
+    inkColor: "#F5F3FF",
+    brandColor: "#F5F3FF",
+    characters: ["tanjiro", "nezuko", "zenitsu"],
+    paintUnder(ctx, rand, bg, hasBgPhoto, decor) {
+      if (hasBgPhoto) {
+        // Blurred photo already fills the page
+      } else if (bg === "theme") {
+        const g = ctx.createLinearGradient(0, 0, 0, COLLAGE_H);
+        g.addColorStop(0, "#1E1B4B");
+        g.addColorStop(0.6, "#3B0764");
+        g.addColorStop(1, "#140F2B");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, COLLAGE_W, COLLAGE_H);
+        // Soft moon
+        ctx.fillStyle = "rgba(254, 249, 195, 0.9)";
+        ctx.beginPath();
+        ctx.arc(860, 300, 90, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        paintCustomBg(ctx, bg, rand);
+      }
+      if (decor !== "none") {
+        // Hanging wisteria clusters along the top
+        for (let i = 0; i < 9; i++) {
+          const x = 40 + i * 125 + rand() * 30;
+          const len = 160 + rand() * 170;
+          for (let k = 0; k < 26; k++) {
+            const t = k / 26;
+            const px = x + Math.sin(t * 6 + i) * 16 * (1 - t) + (rand() - 0.5) * 30 * (1 - t);
+            const py = t * len;
+            ctx.fillStyle = rand() > 0.5 ? "rgba(196, 181, 253, 0.92)" : "rgba(167, 139, 250, 0.9)";
+            ctx.beginPath();
+            ctx.arc(px, py, 13 * (1 - t * 0.6), 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        // Green-black checker band at the bottom
+        const size = 44;
+        for (let col = 0; col * size < COLLAGE_W; col++) {
+          for (let row = 0; row < 3; row++) {
+            ctx.fillStyle = (col + row) % 2 === 0 ? "#047857" : "#0B0F14";
+            ctx.fillRect(col * size, COLLAGE_H - size * (3 - row), size, size);
+          }
+        }
+      }
+    },
+    paintOver(ctx, _rand, _slots, decor, title, subtitle) {
+      if (decor !== "none") {
+        drawCharacterSticker(ctx, "tanjiro", 130, 1050, 180, -0.1);
+        drawCharacterSticker(ctx, "nezuko", 950, 1040, 170, 0.1);
+      }
+      if (decor === "full") {
+        drawCharacterSticker(ctx, "zenitsu", 110, 1520, 140, 0.08);
+        for (const [x, y] of [[90, 1580], [1000, 560], [70, 600]] as const) drawSparkle(ctx, x, y, 18, "#E9D5FF");
+      }
+      if (title) drawScriptHeadline(ctx, COLLAGE_W / 2, 1610, title, "#F5F3FF", "rgba(59, 7, 100, 0.85)", -0.02, 88);
+      if (subtitle) drawQuotePill(ctx, COLLAGE_W / 2, 240, subtitle, "#047857", "#ECFDF5", 0, 26);
+    },
+  },
+  {
+    id: "domain-expansion",
+    category: "anime",
+    name: "Domain Expansion",
+    description: "Pusaran ungu-biru, segel energi + Gojo & Yuji",
+    swatch: "radial-gradient(circle at 50% 45%, #93C5FD 0 8%, #4C1D95 30%, #020617 75%)",
+    defaultLayout: "vintage-mix-4",
+    defaultPhotoStyle: "thin-white",
+    defaultTitle: "Domain Expansion",
+    defaultSubtitle: "throughout heaven & earth",
+    accentColor: "#60A5FA",
+    inkColor: "#E0E7FF",
+    brandColor: "#E0E7FF",
+    characters: ["gojo", "yuji"],
+    paintUnder(ctx, rand, bg, hasBgPhoto, decor) {
+      if (hasBgPhoto) {
+        // Blurred photo already fills the page
+      } else if (bg === "theme") {
+        const g = ctx.createRadialGradient(540, 900, 40, 540, 900, 1250);
+        g.addColorStop(0, "#93C5FD");
+        g.addColorStop(0.22, "#4C1D95");
+        g.addColorStop(0.7, "#0B0A24");
+        g.addColorStop(1, "#020617");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, COLLAGE_W, COLLAGE_H);
+      } else {
+        paintCustomBg(ctx, bg, rand);
+      }
+      if (decor !== "none") {
+        // Swirling energy rings
+        ctx.save();
+        ctx.translate(540, 900);
+        for (let i = 0; i < 14; i++) {
+          ctx.rotate(0.35 + rand() * 0.2);
+          ctx.strokeStyle = i % 2 ? "rgba(96, 165, 250, 0.35)" : "rgba(192, 132, 252, 0.3)";
+          ctx.lineWidth = 3 + rand() * 6;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 220 + i * 55, 120 + i * 40, 0, rand() * Math.PI, rand() * Math.PI + Math.PI * 1.2);
+          ctx.stroke();
+        }
+        ctx.restore();
+        // Seal circle behind the title
+        ctx.save();
+        ctx.strokeStyle = "rgba(224, 231, 255, 0.35)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(540, 160, 120, 0, Math.PI * 2);
+        ctx.stroke();
+        starPath(ctx, 540, 160, 110, 44, 6);
+        ctx.stroke();
+        ctx.restore();
+      }
+    },
+    paintOver(ctx, _rand, _slots, decor, title, subtitle) {
+      if (decor !== "none") {
+        drawCharacterSticker(ctx, "gojo", 900, 1180, 200, 0.08);
+        drawCharacterSticker(ctx, "yuji", 860, 1640, 180, -0.06);
+      }
+      if (decor === "full") {
+        for (const [x, y, s] of [[110, 820, 22], [980, 520, 26], [640, 1500, 18], [990, 1450, 16]] as const) {
+          drawSparkle(ctx, x, y, s, "#BFDBFE");
+        }
+      }
+      if (title) drawOutlinedText(ctx, title, COLLAGE_W / 2, 160, 92, "#E0E7FF", "#1E1B4B", -0.02, false);
+      if (subtitle) drawQuotePill(ctx, COLLAGE_W / 2, 262, subtitle, "rgba(30, 27, 75, 0.85)", "#BFDBFE", 0, 26);
     },
   },
 ];
@@ -1926,6 +2485,9 @@ export async function renderCollage(
   const resolvedSlots = getResolvedCollageSlots(customization);
   const visibleSlots = resolvedSlots.filter((slot) => !slot.hidden);
 
+  if (theme.characters?.length) {
+    await preloadCharacterAssets(theme.characters);
+  }
   if (typeof document !== "undefined" && document.fonts?.ready) {
     await document.fonts.ready;
   }
@@ -1964,7 +2526,8 @@ export async function renderCollage(
       if (validShots.length === 0) return null;
       const ov = customization.collageSlotOverrides?.[slot.index];
       const overrideShot = ov?.shotIndex !== undefined ? shots[ov.shotIndex] : null;
-      const mappedIdx = order[slot.index % order.length] ?? slot.index;
+      // Slots past the custom order (e.g. frame 5 of a 5-photo layout) use their own photo.
+      const mappedIdx = slot.index < order.length ? order[slot.index] : slot.index;
       const picked = overrideShot ?? shots[mappedIdx] ?? validShots[slot.index % validShots.length];
       return picked ? loadImage(picked.dataUrl) : null;
     }),
@@ -1991,6 +2554,8 @@ export async function renderCollage(
   const resolvedSubtitle = customization.collageShowSubtitle
     ? customization.collageSubtitle.trim() || theme.defaultSubtitle
     : "";
+  // Everything from here to the end is synchronous, so concurrent renders can't interleave.
+  occupiedBoxes = [];
   theme.paintOver(
     ctx,
     mulberry32(seed + 7),
@@ -2012,7 +2577,27 @@ export async function renderCollage(
   }
 
   if (customization.showDate && customization.dateText.trim()) {
-    drawQuotePill(ctx, 154, COLLAGE_H - 94, customization.dateText.trim(), "rgba(255,255,255,0.92)", "#1E293B", -0.04, 24);
+    const dateText = customization.dateText.trim();
+    ctx.save();
+    ctx.font = `700 24px ${font("rounded")}`;
+    const dw = Math.min(COLLAGE_W - 64, ctx.measureText(dateText).width + 24 * 1.6);
+    ctx.restore();
+    const dh = 24 * 1.9;
+    // Bottom-left by default; hop to another corner if a quote/chat is already there.
+    const candidates = [
+      { x: 154, y: COLLAGE_H - 94 },
+      { x: COLLAGE_W - 154, y: COLLAGE_H - 94 },
+      { x: 154, y: COLLAGE_H - 160 },
+      { x: COLLAGE_W - 154, y: COLLAGE_H - 160 },
+      { x: 154, y: 60 },
+    ];
+    const spot =
+      candidates.find((c) => {
+        const cx = Math.min(COLLAGE_W - 32 - dw / 2, Math.max(32 + dw / 2, c.x));
+        const box = { x: cx - dw / 2, y: c.y - dh / 2, w: dw, h: dh };
+        return !occupiedBoxes.some((o) => boxesOverlap(o, box));
+      }) ?? candidates[0];
+    drawQuotePill(ctx, spot.x, spot.y, dateText, "rgba(255,255,255,0.92)", "#1E293B", -0.04, 24);
   }
 
   // Permanent small copyright

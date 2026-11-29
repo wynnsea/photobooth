@@ -212,7 +212,12 @@ export type CollageThemeId =
   | "kawaii-scrapbook"
   | "chat-stamp"
   | "garden-poetry"
-  | "daisy-editorial";
+  | "daisy-editorial"
+  | "manga-panel"
+  | "teyvat-starlight"
+  | "fly-high-court"
+  | "wisteria-night"
+  | "domain-expansion";
 
 export type CollageLayoutId =
   | "theme-default"
@@ -222,7 +227,9 @@ export type CollageLayoutId =
   | "picnic-3"
   | "hero-4"
   | "garden-circle"
-  | "stamp-duo";
+  | "stamp-duo"
+  | "manga-6"
+  | "sparkle-5";
 
 export type CollagePhotoStyle =
   | "theme-default"

@@ -419,6 +419,32 @@ export function getDisplayFontFamily(): string {
   return value ? `${value}, ui-rounded, sans-serif` : "ui-rounded, sans-serif";
 }
 
+/**
+ * Fits one line of text into maxWidth: shrinks the font (via `fontFor`) down to
+ * minSize, then trims with an ellipsis. Leaves ctx.font set to the chosen size.
+ */
+export function fitSingleLine(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  fontFor: (size: number) => string,
+  maxSize: number,
+  minSize: number,
+  maxWidth: number,
+): { text: string; size: number } {
+  let size = maxSize;
+  ctx.font = fontFor(size);
+  while (size > minSize && ctx.measureText(text).width > maxWidth) {
+    size -= 2;
+    ctx.font = fontFor(size);
+  }
+  if (ctx.measureText(text).width <= maxWidth) return { text, size };
+  const chars = Array.from(text);
+  while (chars.length > 1 && ctx.measureText(`${chars.join("").trimEnd()}…`).width > maxWidth) {
+    chars.pop();
+  }
+  return { text: `${chars.join("").trimEnd()}…`, size };
+}
+
 function fitFontSize(
   ctx: CanvasRenderingContext2D,
   text: string,

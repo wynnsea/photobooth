@@ -5,6 +5,7 @@ import { LAYOUT_MAP } from "../constants/layouts";
 import { useCamera } from "../hooks/use-camera";
 import { useCaptureSession } from "../hooks/use-capture-session";
 import { useStripPreview } from "../hooks/use-strip-preview";
+import { getResolvedCollageSlots } from "../lib/collage-renderer";
 import { MemorySessionStorageAdapter } from "../lib/storage-adapter";
 import type {
   BoothStage,
@@ -43,7 +44,7 @@ export function PhotoboothApp() {
     frameId: "forger-family",
     filterId: "seoul-glow",
     stickerPackId: "sparkles",
-    caption: "KROMA STUDIO",
+    caption: "WYNNSEA STUDIO",
     showDate: true,
     dateText: "",
     showBrandMark: true,
@@ -106,10 +107,29 @@ export function PhotoboothApp() {
 
   const activeLayout = LAYOUT_MAP[customization.layoutId];
 
+  // Collage layouts can have more frames than the strip (e.g. 5 or 6). In that
+  // case the session asks for the extra photos instead of repeating old ones.
+  const collageSlotCount = useMemo(
+    () =>
+      customization.outputMode === "collage"
+        ? getResolvedCollageSlots(customization).filter((slot) => !slot.hidden).length
+        : 0,
+    [customization],
+  );
+  const sessionShotCount = Math.max(activeLayout.shotCount, collageSlotCount);
+  const extraShotCount = sessionShotCount - activeLayout.shotCount;
+  const sessionLayout = useMemo(
+    () =>
+      sessionShotCount === activeLayout.shotCount
+        ? activeLayout
+        : { ...activeLayout, shotCount: sessionShotCount },
+    [activeLayout, sessionShotCount],
+  );
+
   const camera = useCamera(stage === "capture");
 
   const capture = useCaptureSession({
-    shotCount: activeLayout.shotCount,
+    shotCount: sessionShotCount,
     videoRef: camera.videoRef,
     isCameraReady: camera.status === "ready",
     isMirrored: camera.isMirrored,
@@ -244,21 +264,23 @@ export function PhotoboothApp() {
                 videoRef={camera.videoRef}
                 cameraStatus={camera.status}
                 errorMessage={camera.errorMessage}
-                deviceCount={camera.devices.length}
+                devices={camera.devices}
+                activeDeviceId={camera.activeDeviceId}
+                onSelectDevice={camera.selectCamera}
                 isMirrored={camera.isMirrored}
                 timerSeconds={capture.timerSeconds}
                 isCapturing={capture.isCapturing}
                 countdownValue={capture.countdownValue}
                 isFlashing={capture.isFlashing}
                 activeFilterId={customization.filterId}
-                layout={activeLayout}
+                layout={sessionLayout}
+                extraShotCount={extraShotCount}
                 filledCount={capture.filledCount}
                 isComplete={capture.isComplete}
                 onSelectFilter={(filterId) => updateCustomization({ filterId })}
                 onSelectLayout={handleSelectLayout}
                 onToggleMirror={camera.toggleMirror}
                 onCycleTimer={capture.cycleTimer}
-                onSwitchCamera={camera.switchCamera}
                 onRetryCamera={() => void camera.startCamera()}
                 onStartCapture={() => void capture.startAutoSession()}
                 onCancelCapture={capture.cancelSession}
@@ -268,7 +290,7 @@ export function PhotoboothApp() {
 
             <div className="lg:col-span-4 lg:min-h-0">
               <CaptureFilmstrip
-                layout={activeLayout}
+                layout={sessionLayout}
                 shots={capture.shots}
                 activeFilterId={customization.filterId}
                 activeSlotIndex={capture.activeSlotIndex}
@@ -295,6 +317,7 @@ export function PhotoboothApp() {
               onDownloadPng={stripPreview.downloadPng}
               onSaveToGallery={handleSaveToGallery}
               onBackToCamera={() => setStage("capture")}
+              onUploadFiles={(files) => void capture.setShotsFromFiles(files)}
             />
           </div>
         )}

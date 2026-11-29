@@ -12,6 +12,7 @@ export function useCamera(isViewfinderActive: boolean) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const isMountedRef = useRef(true);
+  const startCameraRef = useRef<(deviceId?: string) => Promise<void>>(async () => {});
 
   const [status, setStatus] = useState<CameraStatus>("idle");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -52,7 +53,7 @@ export function useCamera(isViewfinderActive: boolean) {
         .filter((item) => item.kind === "videoinput")
         .map((item, idx) => ({
           deviceId: item.deviceId,
-          label: item.label || `Camera ${idx + 1}`,
+          label: item.label || `Kamera ${idx + 1}`,
         }));
       if (isMountedRef.current) {
         setDevices(cameras);
@@ -104,6 +105,12 @@ export function useCamera(isViewfinderActive: boolean) {
 
         streamRef.current = stream;
         const activeTrack = stream.getVideoTracks()[0];
+        // If this camera gets unplugged (e.g. an external webcam), fall back to the default one.
+        activeTrack?.addEventListener("ended", () => {
+          if (isMountedRef.current && streamRef.current === stream) {
+            void startCameraRef.current("");
+          }
+        });
         const settings = activeTrack?.getSettings();
         if (settings?.deviceId) {
           setActiveDeviceId(settings.deviceId);
@@ -137,6 +144,26 @@ export function useCamera(isViewfinderActive: boolean) {
       }
     },
     [activeDeviceId, attachStreamToVideo, refreshDevices, stopStream],
+  );
+
+  useEffect(() => {
+    startCameraRef.current = startCamera;
+  }, [startCamera]);
+
+  // Pick up webcams plugged in (or removed) while the page is open.
+  useEffect(() => {
+    const md = typeof navigator !== "undefined" ? navigator.mediaDevices : undefined;
+    if (!md?.addEventListener) return;
+    const onChange = () => void refreshDevices();
+    md.addEventListener("devicechange", onChange);
+    return () => md.removeEventListener("devicechange", onChange);
+  }, [refreshDevices]);
+
+  const selectCamera = useCallback(
+    (deviceId: string) => {
+      if (deviceId && deviceId !== activeDeviceId) void startCamera(deviceId);
+    },
+    [activeDeviceId, startCamera],
   );
 
   const switchCamera = useCallback(() => {
@@ -184,6 +211,7 @@ export function useCamera(isViewfinderActive: boolean) {
     startCamera,
     stopCamera: stopStream,
     switchCamera,
+    selectCamera,
     toggleMirror,
   };
 }

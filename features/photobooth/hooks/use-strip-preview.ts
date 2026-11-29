@@ -78,7 +78,7 @@ export function useStripPreview(
         : customization.outputMode === "collage"
           ? `collage-${customization.collageThemeId}`
           : customization.layoutId;
-    await downloadCanvasAsPng(canvas, `kroma-${slug}-${Date.now()}.png`);
+    await downloadCanvasAsPng(canvas, `wynnsea-${slug}-${Date.now()}.png`);
   }, [customization, shots]);
 
   const copyToClipboard = useCallback(async () => {

@@ -14,6 +14,7 @@ import {
   XIcon,
 } from "@/components/ui/icons";
 import { FILTER_MAP } from "../constants/filters";
+import type { VideoDeviceInfo } from "../hooks/use-camera";
 import { LAYOUT_TEMPLATES } from "../constants/layouts";
 import type {
   CameraStatus,
@@ -29,7 +30,8 @@ interface CameraStageProps {
   videoRef: RefObject<HTMLVideoElement | null>;
   cameraStatus: CameraStatus;
   errorMessage: string | null;
-  deviceCount: number;
+  devices: VideoDeviceInfo[];
+  activeDeviceId: string;
   isMirrored: boolean;
   timerSeconds: TimerOption;
   isCapturing: boolean;
@@ -37,13 +39,15 @@ interface CameraStageProps {
   isFlashing: boolean;
   activeFilterId: FilterId;
   layout: LayoutTemplate;
+  /** Photos needed on top of the strip layout (collage with 5–6 frames). */
+  extraShotCount?: number;
   filledCount: number;
   isComplete: boolean;
   onSelectFilter: (id: FilterId) => void;
   onSelectLayout: (id: LayoutId) => void;
   onToggleMirror: () => void;
   onCycleTimer: () => void;
-  onSwitchCamera: () => void;
+  onSelectDevice: (deviceId: string) => void;
   onRetryCamera: () => void;
   onStartCapture: () => void;
   onCancelCapture: () => void;
@@ -54,7 +58,8 @@ export function CameraStage({
   videoRef,
   cameraStatus,
   errorMessage,
-  deviceCount,
+  devices,
+  activeDeviceId,
   isMirrored,
   timerSeconds,
   isCapturing,
@@ -62,13 +67,14 @@ export function CameraStage({
   isFlashing,
   activeFilterId,
   layout,
+  extraShotCount = 0,
   filledCount,
   isComplete,
   onSelectFilter,
   onSelectLayout,
   onToggleMirror,
   onCycleTimer,
-  onSwitchCamera,
+  onSelectDevice,
   onRetryCamera,
   onStartCapture,
   onCancelCapture,
@@ -76,6 +82,8 @@ export function CameraStage({
 }: CameraStageProps) {
   const [showGrid, setShowGrid] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
+  const [showCameraMenu, setShowCameraMenu] = useState(false);
+  const activeDevice = devices.find((d) => d.deviceId === activeDeviceId);
   const uploadInputRef = useRef<HTMLInputElement | null>(null);
 
   const activeFilter = FILTER_MAP[activeFilterId];
@@ -146,8 +154,13 @@ export function CameraStage({
 
       {/* Viewfinder card */}
       <div className="glass-card flex flex-col overflow-hidden rounded-[32px] p-2 lg:min-h-0 lg:flex-1">
-        <div className="flex shrink-0 items-center px-2.5 pb-1.5 pt-1">
+        <div className="flex shrink-0 items-center justify-between gap-2 px-2.5 pb-1.5 pt-1">
           <WindowDots />
+          {extraShotCount > 0 && (
+            <span className="truncate rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+              +{extraShotCount} foto tambahan untuk kolase
+            </span>
+          )}
         </div>
         <div className="flex items-center justify-center lg:min-h-0 lg:flex-1">
           <div
@@ -212,11 +225,13 @@ export function CameraStage({
                         : "bg-amber-400"
                   }`}
                 />
-                <span className="text-xs font-semibold text-ink">
+                <span className="max-w-[40vw] truncate text-xs font-semibold text-ink sm:max-w-56">
                   {isCapturing
                     ? "Lagi foto..."
                     : isReady
-                      ? "Live"
+                      ? devices.length > 1 && activeDevice
+                        ? `Live · ${activeDevice.label}`
+                        : "Live"
                       : cameraStatus === "requesting"
                         ? "Menyambung..."
                         : "Standby"}
@@ -229,12 +244,61 @@ export function CameraStage({
             </div>
 
             {countdownValue !== null && (
-              <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-sea-500/10">
-                <div
-                  key={countdownValue}
-                  className="animate-countdown-pop flex h-32 w-32 items-center justify-center rounded-full border-4 border-white bg-sea-500/85 font-display text-7xl font-semibold text-white shadow-2xl shadow-sea-500/40 backdrop-blur-md"
-                >
-                  {countdownValue}
+              <>
+                {/* Glowing edge instead of a big centre number, so faces stay visible */}
+                <div className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0_0_0_4px_rgba(255,255,255,0.85),inset_0_0_40px_rgba(42,86,119,0.35)]" />
+                <div className="pointer-events-none absolute bottom-3 right-3 flex items-center gap-2 sm:bottom-4 sm:right-4">
+                  <span className="hidden rounded-full bg-white/85 px-2.5 py-1 text-xs font-semibold text-ink shadow-sm backdrop-blur-md sm:inline">
+                    Siap-siap…
+                  </span>
+                  <div
+                    key={countdownValue}
+                    aria-live="assertive"
+                    className="animate-countdown-pop flex h-14 w-14 items-center justify-center rounded-full border-[3px] border-white bg-sea-500/90 font-display text-3xl font-semibold text-white shadow-xl shadow-sea-500/40 backdrop-blur-md sm:h-16 sm:w-16 sm:text-4xl"
+                  >
+                    {countdownValue}
+                  </div>
+                </div>
+              </>
+            )}
+
+            {showCameraMenu && devices.length > 1 && (
+              <div className="absolute inset-x-3 bottom-3 z-10 sm:inset-x-auto sm:left-3 sm:w-72">
+                <div className="rounded-2xl bg-white/95 p-2 shadow-xl ring-1 ring-sea-100 backdrop-blur-md">
+                  <div className="flex items-center justify-between px-2 pb-1.5 pt-0.5">
+                    <span className="text-xs font-semibold text-ink">Pilih kamera</span>
+                    <button
+                      type="button"
+                      onClick={() => setShowCameraMenu(false)}
+                      aria-label="Tutup pilihan kamera"
+                      className="flex h-6 w-6 items-center justify-center rounded-full text-ink-soft transition hover:bg-sea-100 hover:text-ink"
+                    >
+                      <XIcon className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  <ul className="max-h-48 space-y-1 overflow-y-auto">
+                    {devices.map((device) => {
+                      const active = device.deviceId === activeDeviceId;
+                      return (
+                        <li key={device.deviceId}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onSelectDevice(device.deviceId);
+                              setShowCameraMenu(false);
+                            }}
+                            className={`flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition ${
+                              active ? "bg-sea-500 text-white" : "text-ink hover:bg-sea-100"
+                            }`}
+                          >
+                            <CameraIcon className="h-4 w-4 shrink-0" />
+                            <span className="min-w-0 flex-1 truncate">{device.label}</span>
+                            {active && <span className="text-[10px] font-semibold opacity-80">Dipakai</span>}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
                 </div>
               </div>
             )}
@@ -341,8 +405,13 @@ export function CameraStage({
             <DockButton active={showGrid} onClick={() => setShowGrid((prev) => !prev)} label="Garis bantu">
               <GridIcon className="h-4 w-4" />
             </DockButton>
-            {deviceCount > 1 && (
-              <DockButton onClick={onSwitchCamera} label="Ganti kamera">
+            {devices.length > 1 && (
+              <DockButton
+                active={showCameraMenu}
+                onClick={() => setShowCameraMenu((prev) => !prev)}
+                label="Kamera"
+                disabled={isCapturing}
+              >
                 <SwitchCameraIcon className="h-4 w-4" />
               </DockButton>
             )}

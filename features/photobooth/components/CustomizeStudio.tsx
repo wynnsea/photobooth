@@ -13,6 +13,7 @@ import {
   PaletteIcon,
   SlidersIcon,
   SparklesIcon,
+  CameraIcon,
   UploadIcon,
 } from "@/components/ui/icons";
 import { FRAME_CATEGORIES, FRAME_THEMES } from "../constants/frames";
@@ -119,6 +120,8 @@ interface CustomizeStudioProps {
   onDownloadPng: () => Promise<void>;
   onSaveToGallery: () => Promise<void>;
   onBackToCamera: () => void;
+  /** Fills empty photo slots (used for the extra frames of 5–6 photo collages). */
+  onUploadFiles: (files: FileList) => void;
 }
 
 type InspectorTab = "poster" | "frame" | "layout" | "filter" | "details";
@@ -139,10 +142,13 @@ export function CustomizeStudio({
   onDownloadPng,
   onSaveToGallery,
   onBackToCamera,
+  onUploadFiles,
 }: CustomizeStudioProps) {
+  const extraUploadRef = useRef<HTMLInputElement | null>(null);
   const [activeTab, setActiveTab] = useState<InspectorTab>("frame");
   const [category, setCategory] = useState<FrameCategory | "all">("all");
   const [frameTarget, setFrameTarget] = useState<"left" | "right">("left");
+  const [collageCategory, setCollageCategory] = useState<"all" | "aesthetic" | "anime">("all");
 
   const isPoster = customization.outputMode === "poster";
   const isCollage = customization.outputMode === "collage";
@@ -237,6 +243,10 @@ export function CustomizeStudio({
     () => resolvedSlots.filter((s) => !s.hidden),
     [resolvedSlots],
   );
+  const filledShotCount = shots.filter(Boolean).length;
+  const missingCollageShots = isCollage
+    ? Math.max(0, visibleCollageSlots.length - filledShotCount)
+    : 0;
   const activeSlotIdx =
     selectedSlotIdx !== null && selectedSlotIdx < resolvedSlots.length ? selectedSlotIdx : 0;
   const activeSlotOverride = customization.collageSlotOverrides[activeSlotIdx];
@@ -588,6 +598,46 @@ export function CustomizeStudio({
           </div>
         </div>
 
+        {missingCollageShots > 0 && (
+          <div className="mb-2 flex shrink-0 flex-col gap-2 rounded-2xl bg-amber-50 px-3.5 py-2.5 ring-1 ring-amber-200 sm:flex-row sm:items-center sm:justify-between">
+            <input
+              ref={extraUploadRef}
+              type="file"
+              accept="image/*"
+              multiple
+              className="hidden"
+              onChange={(e) => {
+                if (e.target.files && e.target.files.length > 0) {
+                  onUploadFiles(e.target.files);
+                  e.target.value = "";
+                }
+              }}
+            />
+            <p className="text-xs leading-relaxed text-amber-900">
+              Kolase ini punya <b>{visibleCollageSlots.length} bingkai</b>, fotomu baru {filledShotCount}.
+              Bingkai yang kosong sementara pakai foto yang sama.
+            </p>
+            <div className="flex shrink-0 gap-1.5">
+              <button
+                type="button"
+                onClick={onBackToCamera}
+                className="inline-flex items-center gap-1.5 rounded-full bg-sea-500 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-sea-600"
+              >
+                <CameraIcon className="h-3.5 w-3.5" />
+                Foto lagi (+{missingCollageShots})
+              </button>
+              <button
+                type="button"
+                onClick={() => extraUploadRef.current?.click()}
+                className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-ink ring-1 ring-sea-200 transition hover:ring-sea-400"
+              >
+                <UploadIcon className="h-3.5 w-3.5" />
+                Upload
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           <button
             type="button"
@@ -665,9 +715,35 @@ export function CustomizeStudio({
                     Reset tema ini
                   </button>
                 </div>
+                <div className="flex gap-1.5 px-1" role="group" aria-label="Jenis tema">
+                  {([
+                    { id: "all", label: "Semua" },
+                    { id: "aesthetic", label: "Aesthetic" },
+                    { id: "anime", label: "Anime ✦" },
+                  ] as const).map((chip) => (
+                    <button
+                      key={chip.id}
+                      type="button"
+                      aria-pressed={collageCategory === chip.id}
+                      onClick={() => setCollageCategory(chip.id)}
+                      className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                        collageCategory === chip.id
+                          ? "bg-sea-500 text-white shadow-sm"
+                          : "bg-white text-ink-soft ring-1 ring-sea-100 hover:text-ink"
+                      }`}
+                    >
+                      {chip.label}
+                    </button>
+                  ))}
+                </div>
                 <div className="grid grid-cols-2 gap-3 p-1 sm:grid-cols-3 lg:grid-cols-2">
-                  {COLLAGE_THEMES.map((theme) => {
+                  {COLLAGE_THEMES.filter(
+                    (theme) =>
+                      collageCategory === "all" || (theme.category ?? "aesthetic") === collageCategory,
+                  ).map((theme) => {
                     const active = customization.collageThemeId === theme.id;
+                    const photoCount =
+                      COLLAGE_LAYOUTS.find((l) => l.id === theme.defaultLayout)?.slots.length ?? 4;
                     return (
                       <button
                         key={theme.id}
@@ -686,6 +762,18 @@ export function CustomizeStudio({
                               <CheckIcon className="h-3 w-3" />
                             </span>
                           )}
+                          <span className="absolute bottom-1.5 left-1.5 flex gap-1">
+                            {theme.category === "anime" && (
+                              <span className="rounded-full bg-white/90 px-1.5 py-0.5 text-[9px] font-bold text-pink-600 shadow-sm">
+                                ANIME
+                              </span>
+                            )}
+                            {photoCount > 4 && (
+                              <span className="rounded-full bg-slate-900/70 px-1.5 py-0.5 text-[9px] font-bold text-white">
+                                {photoCount} foto
+                              </span>
+                            )}
+                          </span>
                         </span>
                         <span className="block px-3 py-2.5">
                           <span className="block text-xs font-semibold text-ink">{theme.name}</span>

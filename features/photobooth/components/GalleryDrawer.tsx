@@ -20,7 +20,7 @@ export function GalleryDrawer({
   const triggerDownload = (item: SavedStripItem) => {
     const link = document.createElement("a");
     link.href = item.dataUrl;
-    link.download = `kroma-${item.layoutId}-${item.id.slice(0, 6)}.png`;
+    link.download = `wynnsea-${item.layoutId}-${item.id.slice(0, 6)}.png`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -83,7 +83,7 @@ export function GalleryDrawer({
                   <div className="mt-2 flex items-center justify-between gap-1 px-1">
                     <div className="min-w-0">
                       <p className="truncate text-xs font-semibold text-ink">
-                        {item.caption || "KROMA Strip"}
+                        {item.caption || "Wynnsea Strip"}
                       </p>
                       <p className="text-[10px] text-ink-faint">{item.createdAt}</p>
                     </div>

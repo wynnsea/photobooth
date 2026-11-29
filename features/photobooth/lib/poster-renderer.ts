@@ -1,6 +1,6 @@
 import type { PosterThemeId } from "../types/photobooth";
 import { heartPath, starPath } from "./character-art";
-import { drawRoundedRectPath, getDisplayFontFamily } from "./canvas-renderer";
+import { drawRoundedRectPath, fitSingleLine, getDisplayFontFamily } from "./canvas-renderer";
 
 /**
  * Poster mode: two photo strips combined on one themed, busy "zine" poster.
@@ -350,7 +350,7 @@ export const POSTER_THEMES: PosterThemeDef[] = [
     name: "Koran Harian",
     description: "Hitam-putih ala headline koran",
     swatch: "linear-gradient(180deg, #1E1E24 0 18%, #F4F1EA 18% 100%)",
-    defaultTitle: "THE DAILY KROMA",
+    defaultTitle: "THE DAILY WYNNSEA",
     inkColor: "#1E1E24",
     stripShadow: "rgba(0,0,0,0.22)",
     title: { font: "serif", color: "#111111", rotation: 0 },
@@ -1066,16 +1066,17 @@ function placeStrips(sw: number, sh: number): PlacedStrip[] {
   ];
 }
 
-function drawTitle(ctx: Ctx, theme: PosterThemeDef, text: string) {
+function drawTitle(ctx: Ctx, theme: PosterThemeDef, rawText: string) {
   const family = fontFamily(theme.title.font);
   const weight = theme.title.font === "serif" ? 400 : 700;
-  const maxW = POSTER_W - 260;
-  let size = 170;
-  ctx.font = `${weight} ${size}px ${family}`;
-  while (size > 60 && ctx.measureText(text).width > maxW) {
-    size -= 4;
-    ctx.font = `${weight} ${size}px ${family}`;
-  }
+  const { text, size } = fitSingleLine(
+    ctx,
+    rawText,
+    (s) => `${weight} ${s}px ${family}`,
+    170,
+    72,
+    POSTER_W - 260,
+  );
   const y = 190;
   ctx.save();
   ctx.translate(POSTER_W / 2, y);

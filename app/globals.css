@@ -229,3 +229,13 @@ body {
     animation: none;
   }
 }
+
+/* iOS Safari zooms the page when focusing a field under 16px — keep inputs at 16px on phones. */
+@media (max-width: 639px) {
+  input[type="text"],
+  input[type="search"],
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
