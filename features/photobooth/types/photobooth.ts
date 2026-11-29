@@ -1,3 +1,4 @@
+import type { AssetCharacterId } from "../constants/asset-characters";
 import type { ChibiId } from "../lib/chibi-roster";
 
 export type BoothStage = "capture" | "customize";
@@ -27,7 +28,8 @@ export type FrameCategory =
   | "cute"
   | "classic";
 
-export type CharacterId =
+/** Characters drawn procedurally in lib/character-art.ts + lib/chibi-roster.ts. */
+export type BuiltInCharacterId =
   | ChibiId
   | "bunny"
   | "kitty"
@@ -44,6 +46,9 @@ export type CharacterId =
   | "bond"
   | "volleyball"
   | "peanut";
+
+/** Built-in characters plus SVG characters registered in constants/asset-characters.ts. */
+export type CharacterId = BuiltInCharacterId | AssetCharacterId;
 
 export type FramePattern =
   | "none"

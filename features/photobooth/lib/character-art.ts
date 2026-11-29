@@ -1,4 +1,5 @@
-import type { CharacterId } from "../types/photobooth";
+import { getAssetCharacter } from "../constants/asset-characters";
+import type { BuiltInCharacterId, CharacterId } from "../types/photobooth";
 import { drawChibi, type ChibiSpec } from "./chibi-art";
 import { CHIBI_ROSTER, type ChibiId } from "./chibi-roster";
 
@@ -431,7 +432,7 @@ const chibiDrawers = Object.fromEntries(
   ]),
 ) as Record<ChibiId, Drawer>;
 
-const DRAWERS: Record<CharacterId, Drawer> = {
+const DRAWERS: Record<BuiltInCharacterId, Drawer> = {
   ...chibiDrawers,
   bond: drawBond,
   volleyball: drawVolleyball,
@@ -451,6 +452,48 @@ const DRAWERS: Record<CharacterId, Drawer> = {
 };
 
 const stickerCache = new Map<string, HTMLCanvasElement>();
+const assetImages = new Map<string, HTMLImageElement>();
+
+function loadAssetImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error(`Failed to load character asset: ${src}`));
+    img.src = src;
+  });
+}
+
+/** Loads any SVG/image characters used by a frame. Missing files are skipped. */
+export async function preloadCharacterAssets(ids: CharacterId[]) {
+  await Promise.all(
+    ids.map(async (id) => {
+      const asset = getAssetCharacter(id);
+      if (!asset || assetImages.has(id)) return;
+      try {
+        assetImages.set(id, await loadAssetImage(asset.src));
+      } catch {
+        // Leave it out; drawCharacterSticker skips characters without art.
+      }
+    }),
+  );
+}
+
+function hasArt(id: CharacterId): boolean {
+  return getAssetCharacter(id) ? assetImages.has(id) : id in DRAWERS;
+}
+
+function paintArt(ctx: Ctx, id: CharacterId) {
+  const img = assetImages.get(id);
+  if (img) {
+    // Fit the image into the unit box, preserving its aspect ratio.
+    const w = img.naturalWidth || 512;
+    const h = img.naturalHeight || 512;
+    const k = 1 / Math.max(w, h);
+    ctx.drawImage(img, -(w * k) / 2, -(h * k) / 2, w * k, h * k);
+    return;
+  }
+  DRAWERS[id as BuiltInCharacterId]?.(ctx);
+}
 
 function buildSticker(id: CharacterId, px: number): HTMLCanvasElement {
   const key = `${id}@${px}`;
@@ -471,7 +514,7 @@ function buildSticker(id: CharacterId, px: number): HTMLCanvasElement {
   actx.lineJoin = "round";
   actx.lineCap = "round";
   actx.strokeStyle = OUTLINE;
-  DRAWERS[id](actx);
+  paintArt(actx, id);
 
   // White die-cut border: stamp a white silhouette in a ring, then the art on top.
   const silhouette = document.createElement("canvas");
@@ -510,6 +553,7 @@ export function drawCharacterSticker(
   size: number,
   rotation = 0,
 ) {
+  if (!hasArt(id)) return;
   const transform = ctx.getTransform();
   const deviceScale = Math.hypot(transform.a, transform.b) || 1;
   const px = Math.max(12, Math.round(size * deviceScale));

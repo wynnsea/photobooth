@@ -8,7 +8,12 @@ import type {
   StickerPackId,
   StripCustomization,
 } from "../types/photobooth";
-import { drawCharacterSticker, heartPath, starPath } from "./character-art";
+import {
+  drawCharacterSticker,
+  heartPath,
+  preloadCharacterAssets,
+  starPath,
+} from "./character-art";
 
 const MAX_CAPTURE_WIDTH = 1440;
 
@@ -534,6 +539,7 @@ export async function renderPhotoStrip(
   });
 
   renderStickerPack(ctx, layout, frame, customization.stickerPackId);
+  await preloadCharacterAssets(frame.characters);
   renderCharacters(ctx, layout, frame);
 
   // Footer caption, date stamp, and studio mark
