@@ -9,6 +9,7 @@ import type {
   FilterId,
   FrameId,
   LayoutId,
+  PhotoCrop,
   StickerPackId,
 } from "../types/photobooth";
 
@@ -25,6 +26,7 @@ export function useFrameThumbnails(
   stickerPackId: StickerPackId,
   roundedSlots: boolean,
   enabled: boolean,
+  photoCrops: Record<string, PhotoCrop> = {},
 ) {
   const [thumbs, setThumbs] = useState<Partial<Record<FrameId, string>>>({});
 
@@ -49,6 +51,7 @@ export function useFrameThumbnails(
             showDate: false,
             dateText: "",
             showBrandMark: false,
+            photoCrops,
           },
           { scale },
         );
@@ -64,7 +67,7 @@ export function useFrameThumbnails(
     return () => {
       cancelled = true;
     };
-  }, [shots, layoutId, filterId, stickerPackId, roundedSlots, enabled]);
+  }, [shots, layoutId, filterId, stickerPackId, roundedSlots, enabled, photoCrops]);
 
   return thumbs;
 }

@@ -8,6 +8,7 @@ import type {
   CollagePhotoStyle,
   CollagePoint,
   CollageThemeId,
+  PhotoCrop,
   StripCustomization,
 } from "../types/photobooth";
 import {
@@ -2337,6 +2338,7 @@ function drawStyledPhotoSlot(
   overlayBlend: GlobalCompositeOperation | undefined,
   vignetteStrength: number | undefined,
   accentColor: string,
+  crop: PhotoCrop | null = null,
 ) {
   const { cx, cy, w, h, rot, shape = "rect" } = slot;
   const isCircle = shape === "circle";
@@ -2447,7 +2449,7 @@ function drawStyledPhotoSlot(
 
   if (img) {
     if ("filter" in ctx) ctx.filter = filterCss;
-    drawImageCover(ctx, img, -w / 2, -h / 2, w, h);
+    drawImageCover(ctx, img, -w / 2, -h / 2, w, h, crop);
     if ("filter" in ctx) ctx.filter = "none";
 
     if (overlayColor) {
@@ -2543,7 +2545,9 @@ export async function renderCollage(
       // Slots past the custom order (e.g. frame 5 of a 5-photo layout) use their own photo.
       const mappedIdx = slot.index < order.length ? order[slot.index] : slot.index;
       const picked = overrideShot ?? shots[mappedIdx] ?? validShots[slot.index % validShots.length];
-      return picked ? loadImage(picked.dataUrl) : null;
+      if (!picked) return null;
+      const img = await loadImage(picked.dataUrl);
+      return { img, crop: customization.photoCrops?.[picked.id] ?? null };
     }),
   );
 
@@ -2552,13 +2556,14 @@ export async function renderCollage(
       ctx,
       slot,
       photoStyle,
-      loadedImages[idx],
+      loadedImages[idx]?.img ?? null,
       slot.index,
       filter.cssFilter,
       filter.overlayColor,
       filter.overlayBlend,
       filter.vignetteStrength,
       theme.accentColor,
+      loadedImages[idx]?.crop ?? null,
     );
   });
 

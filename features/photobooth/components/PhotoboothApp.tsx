@@ -19,8 +19,9 @@ import { CustomizeStudio } from "./CustomizeStudio";
 import { GalleryDrawer } from "./GalleryDrawer";
 import { HeaderBar } from "./HeaderBar";
 import { HowToGuide } from "./HowToGuide";
+import { PrivacyNoticeModal } from "./PrivacyNoticeModal";
 
-const HELP_SEEN_KEY = "kroma:help-seen";
+const PRIVACY_SEEN_KEY = "wynnsea-privacy-seen-v1";
 
 function formatTodayStamp(): string {
   const now = new Date();
@@ -35,6 +36,7 @@ export function PhotoboothApp() {
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
+  const [isPrivacyOpen, setIsPrivacyOpen] = useState(false);
   const [savedStrips, setSavedStrips] = useState<SavedStripItem[]>([]);
 
   const storageAdapter = useMemo(() => new MemorySessionStorageAdapter(), []);
@@ -50,6 +52,8 @@ export function PhotoboothApp() {
     showBrandMark: true,
     roundedSlots: true,
     outputMode: "strip",
+    decorations: {},
+    photoCrops: {},
     posterThemeId: "zine-blue",
     secondFrameId: null,
     posterTitle: "",
@@ -85,25 +89,29 @@ export function PhotoboothApp() {
     return () => window.clearTimeout(timer);
   }, []);
 
-  // Show the how-to guide automatically on the first visit.
+  // Show a friendly plain-language privacy notice at the start of a browser session.
   useEffect(() => {
-    let seen = true;
+    let seen = false;
     try {
-      seen = window.localStorage.getItem(HELP_SEEN_KEY) === "1";
+      seen = window.sessionStorage.getItem(PRIVACY_SEEN_KEY) === "1";
     } catch {
-      seen = true;
+      seen = false;
     }
     if (seen) return;
-    const timer = window.setTimeout(() => setIsHelpOpen(true), 400);
+    const timer = window.setTimeout(() => setIsPrivacyOpen(true), 180);
     return () => window.clearTimeout(timer);
   }, []);
 
   const closeHelp = useCallback(() => {
     setIsHelpOpen(false);
+  }, []);
+
+  const closePrivacy = useCallback(() => {
+    setIsPrivacyOpen(false);
     try {
-      window.localStorage.setItem(HELP_SEEN_KEY, "1");
+      window.sessionStorage.setItem(PRIVACY_SEEN_KEY, "1");
     } catch {
-      // Storage unavailable (private mode) — the guide simply shows again next time.
+      // Storage unavailable (private mode) — the notice simply shows again next visit.
     }
   }, []);
 
@@ -141,10 +149,14 @@ export function PhotoboothApp() {
     },
   });
 
+  // "Coret & Stiker" mode: stickers become draggable overlays while editing.
+  const [isDecorating, setIsDecorating] = useState(false);
+
   const stripPreview = useStripPreview(
     capture.shots,
     customization,
     stage === "customize",
+    isDecorating,
   );
 
   const updateCustomization = useCallback(
@@ -165,16 +177,18 @@ export function PhotoboothApp() {
     [updateCustomization],
   );
 
-  const handleSaveToGallery = useCallback(async () => {
-    if (!stripPreview.previewUrl) return;
-    const itemId =
-      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-        ? crypto.randomUUID()
-        : `strip-${Date.now()}`;
+  const handleSaveToGallery = useCallback(
+    async (customDataUrl?: string) => {
+      if (!stripPreview.previewUrl && !customDataUrl) return;
+      const finalUrl = customDataUrl ?? (await stripPreview.getFinalDataUrl());
+      const itemId =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `strip-${Date.now()}`;
 
     const entry: SavedStripItem = {
       id: itemId,
-      dataUrl: stripPreview.previewUrl,
+      dataUrl: finalUrl,
       layoutId: customization.layoutId,
       frameId: customization.frameId,
       caption: customization.caption,
@@ -188,7 +202,7 @@ export function PhotoboothApp() {
     customization.frameId,
     customization.layoutId,
     storageAdapter,
-    stripPreview.previewUrl,
+    stripPreview,
   ]);
 
   const handleRemoveGalleryItem = useCallback(
@@ -215,17 +229,17 @@ export function PhotoboothApp() {
         return;
       }
       event.preventDefault();
-      if (isHelpOpen || isGalleryOpen) return;
+      if (isHelpOpen || isGalleryOpen || isPrivacyOpen) return;
       if (capture.isCapturing) {
         capture.cancelSession();
       } else if (camera.status === "ready") {
-        void capture.startAutoSession();
+        void capture.triggerCapture();
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [camera.status, capture, stage, isHelpOpen, isGalleryOpen]);
+  }, [camera.status, capture, stage, isHelpOpen, isGalleryOpen, isPrivacyOpen]);
 
   const canCustomize = capture.filledCount > 0;
 
@@ -271,6 +285,7 @@ export function PhotoboothApp() {
                 onSelectDevice={camera.selectCamera}
                 isMirrored={camera.isMirrored}
                 timerSeconds={capture.timerSeconds}
+                captureMode={capture.captureMode}
                 isCapturing={capture.isCapturing}
                 countdownValue={capture.countdownValue}
                 isFlashing={capture.isFlashing}
@@ -283,8 +298,9 @@ export function PhotoboothApp() {
                 onSelectLayout={handleSelectLayout}
                 onToggleMirror={camera.toggleMirror}
                 onCycleTimer={capture.cycleTimer}
+                onChangeCaptureMode={capture.setCaptureMode}
                 onRetryCamera={() => void camera.startCamera()}
-                onStartCapture={() => void capture.startAutoSession()}
+                onStartCapture={() => void capture.triggerCapture()}
                 onCancelCapture={capture.cancelSession}
                 onUploadFiles={(files) => void capture.setShotsFromFiles(files)}
               />
@@ -313,17 +329,25 @@ export function PhotoboothApp() {
             <CustomizeStudio
               shots={capture.shots}
               previewUrl={stripPreview.previewUrl}
+              previewSize={stripPreview.previewSize}
+              isDecorating={isDecorating}
+              onDecoratingChange={setIsDecorating}
               isRendering={stripPreview.isRendering}
               customization={customization}
               onUpdateCustomization={updateCustomization}
-              onDownloadPng={stripPreview.downloadPng}
+              getFinalCanvas={stripPreview.getFinalCanvas}
               onSaveToGallery={handleSaveToGallery}
-              onBackToCamera={() => setStage("capture")}
+              onBackToCamera={() => {
+                setIsDecorating(false);
+                setStage("capture");
+              }}
               onUploadFiles={(files) => void capture.setShotsFromFiles(files)}
             />
           </div>
         )}
       </main>
+
+      <PrivacyNoticeModal isOpen={isPrivacyOpen} onClose={closePrivacy} />
 
       <HowToGuide isOpen={isHelpOpen} onClose={closeHelp} />
 

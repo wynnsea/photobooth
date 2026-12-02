@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { captureRawVideoFrame, loadImage } from "../lib/canvas-renderer";
 import { playCountdownBeep, playShutterSound } from "../lib/sound-effects";
-import type { CapturedShot, TimerOption } from "../types/photobooth";
+import type { CapturedShot, CaptureMode, TimerOption } from "../types/photobooth";
 
 interface UseCaptureSessionOptions {
   shotCount: number;
@@ -43,6 +43,7 @@ export function useCaptureSession({
     Array.from({ length: shotCount }, () => null),
   );
   const [timerSeconds, setTimerSeconds] = useState<TimerOption>(3);
+  const [captureMode, setCaptureMode] = useState<CaptureMode>("auto");
   const [isCapturing, setIsCapturing] = useState(false);
   const [countdownValue, setCountdownValue] = useState<number | null>(null);
   const [activeSlotIndex, setActiveSlotIndex] = useState<number | null>(null);
@@ -213,6 +214,60 @@ export function useCaptureSession({
     [isCameraReady, isCapturing, runCountdownAndCapture],
   );
 
+  const captureNextManual = useCallback(async () => {
+    if (isCapturing || !isCameraReady) return;
+
+    const firstEmpty = shots.findIndex((s) => s === null);
+    let targetSlot = firstEmpty;
+    let willComplete = false;
+
+    if (firstEmpty === -1) {
+      setShotPool((prev) => {
+        const next = ensurePoolSize(prev, shotCount);
+        for (let i = 0; i < shotCount; i++) {
+          next[i] = null;
+        }
+        return next;
+      });
+      targetSlot = 0;
+      willComplete = shotCount === 1;
+    } else {
+      willComplete = shots.filter((s) => s === null).length === 1;
+    }
+
+    cancelledRef.current = false;
+    setIsCapturing(true);
+
+    const ok = await runCountdownAndCapture(targetSlot);
+    if (ok && !cancelledRef.current && willComplete) {
+      await waitMs(450);
+    }
+
+    const finishedCleanly = ok && !cancelledRef.current && willComplete;
+    setIsCapturing(false);
+    setCountdownValue(null);
+    setActiveSlotIndex(null);
+
+    if (finishedCleanly) {
+      onSessionComplete?.();
+    }
+  }, [
+    isCameraReady,
+    isCapturing,
+    onSessionComplete,
+    runCountdownAndCapture,
+    shotCount,
+    shots,
+    waitMs,
+  ]);
+
+  const triggerCapture = useCallback(() => {
+    if (captureMode === "manual") {
+      return captureNextManual();
+    }
+    return startAutoSession();
+  }, [captureMode, captureNextManual, startAutoSession]);
+
   const cancelSession = useCallback(() => {
     cancelledRef.current = true;
     clearPendingTimers();
@@ -319,11 +374,15 @@ export function useCaptureSession({
     isComplete,
     timerSeconds,
     cycleTimer,
+    captureMode,
+    setCaptureMode,
     isCapturing,
     countdownValue,
     activeSlotIndex,
     isFlashing,
     startAutoSession,
+    captureNextManual,
+    triggerCapture,
     captureSingleSlot,
     cancelSession,
     retakeSlot,

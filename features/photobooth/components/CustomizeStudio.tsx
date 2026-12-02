@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, ReactNode } from "react";
 import {
   ArrowLeftIcon,
@@ -15,8 +15,11 @@ import {
   SparklesIcon,
   CameraIcon,
   UploadIcon,
+  CropIcon,
+  PenIcon,
 } from "@/components/ui/icons";
 import { FRAME_CATEGORIES, FRAME_THEMES } from "../constants/frames";
+import { FILTER_MAP } from "../constants/filters";
 import { LAYOUT_MAP, LAYOUT_TEMPLATES } from "../constants/layouts";
 import { STICKER_PACKS } from "../constants/stickers";
 import { useFrameThumbnails } from "../hooks/use-frame-thumbnails";
@@ -36,6 +39,8 @@ import {
   getCollageTheme,
   getResolvedCollageSlots,
 } from "../lib/collage-renderer";
+import { downloadCanvasAsPng } from "../lib/canvas-renderer";
+import { getDecorItems, getDecorKey } from "../lib/decor-renderer";
 import { POSTER_THEMES, getPosterTheme } from "../lib/poster-renderer";
 import type {
   CapturedShot,
@@ -49,7 +54,11 @@ import type {
   OutputMode,
   StripCustomization,
 } from "../types/photobooth";
+import { DecorStage } from "./DecorStage";
+import { DownloadModal } from "./DownloadModal";
 import { FilterBar } from "./FilterBar";
+import { PanZoomViewport } from "./PanZoomViewport";
+import { PhotoCropEditor } from "./PhotoCropEditor";
 
 interface CollageThemeSnapshot {
   collageLayoutId: StripCustomization["collageLayoutId"];
@@ -125,10 +134,14 @@ interface CustomizeStudioProps {
   shots: (CapturedShot | null)[];
   previewUrl: string | null;
   isRendering: boolean;
+  previewSize: { w: number; h: number } | null;
+  /** "Coret & Stiker" editing mode (doodles + stickers on top of the result). */
+  isDecorating: boolean;
+  onDecoratingChange: (on: boolean) => void;
   customization: StripCustomization;
   onUpdateCustomization: (patch: Partial<StripCustomization>) => void;
-  onDownloadPng: () => Promise<void>;
-  onSaveToGallery: () => Promise<void>;
+  getFinalCanvas: () => Promise<HTMLCanvasElement>;
+  onSaveToGallery: (customDataUrl?: string) => Promise<void>;
   onBackToCamera: () => void;
   /** Fills empty photo slots (used for the extra frames of 5–6 photo collages). */
   onUploadFiles: (files: FileList) => void;
@@ -147,18 +160,54 @@ const TABS: { id: InspectorTab; label: string; icon: typeof FrameIcon; hint: str
 export function CustomizeStudio({
   shots,
   previewUrl,
+  previewSize,
+  isDecorating,
+  onDecoratingChange,
   customization,
   onUpdateCustomization,
-  onDownloadPng,
+  getFinalCanvas,
   onSaveToGallery,
   onBackToCamera,
   onUploadFiles,
 }: CustomizeStudioProps) {
   const extraUploadRef = useRef<HTMLInputElement | null>(null);
+  const [downloadModalOpen, setDownloadModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<InspectorTab>("frame");
   const [category, setCategory] = useState<FrameCategory | "all">("all");
   const [frameTarget, setFrameTarget] = useState<"left" | "right">("left");
+  const [cropShotIdx, setCropShotIdx] = useState<number | null>(null);
   const [collageCategory, setCollageCategory] = useState<"all" | "aesthetic" | "anime">("all");
+  const [decorExiting, setDecorExiting] = useState(false);
+  const decorExitTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (decorExitTimerRef.current !== null) {
+        window.clearTimeout(decorExitTimerRef.current);
+      }
+    };
+  }, []);
+
+  const decorVisualActive = isDecorating && !decorExiting;
+
+  const handleToggleDecorating = (next: boolean) => {
+    if (decorExitTimerRef.current !== null) {
+      window.clearTimeout(decorExitTimerRef.current);
+      decorExitTimerRef.current = null;
+    }
+    if (next) {
+      setDecorExiting(false);
+      onDecoratingChange(true);
+      return;
+    }
+    if (!isDecorating) return;
+    setDecorExiting(true);
+    decorExitTimerRef.current = window.setTimeout(() => {
+      decorExitTimerRef.current = null;
+      onDecoratingChange(false);
+      setDecorExiting(false);
+    }, 260);
+  };
 
   const isPoster = customization.outputMode === "poster";
   const isCollage = customization.outputMode === "collage";
@@ -254,6 +303,16 @@ export function CustomizeStudio({
     [resolvedSlots],
   );
   const filledShotCount = shots.filter(Boolean).length;
+  /** Shape of the frame window photo `idx` lands in, so the crop editor matches it. */
+  const cropAspectFor = (idx: number) => {
+    if (isCollage) {
+      const slot = visibleCollageSlots.find((s) => s.index === idx) ?? visibleCollageSlots[0];
+      return slot ? slot.w / slot.h : 1;
+    }
+    const strip = LAYOUT_MAP[customization.layoutId];
+    const slot = strip.slots[idx] ?? strip.slots[0];
+    return slot ? slot.width / slot.height : 4 / 3;
+  };
   const missingCollageShots = isCollage
     ? Math.max(0, visibleCollageSlots.length - filledShotCount)
     : 0;
@@ -305,6 +364,24 @@ export function CustomizeStudio({
     });
   };
 
+  const supportsPrintMockup =
+    customization.outputMode === "strip" &&
+    (customization.layoutId === "strip-3" || customization.layoutId === "strip-4");
+  const downloadSlug = isPoster
+    ? `poster-${customization.posterThemeId}`
+    : isCollage
+      ? `collage-${customization.collageThemeId}`
+      : customization.layoutId;
+
+  const handlePrimaryDownload = async () => {
+    if (supportsPrintMockup) {
+      setDownloadModalOpen(true);
+      return;
+    }
+    const canvas = await getFinalCanvas();
+    await downloadCanvasAsPng(canvas, `wynnsea-${downloadSlug}-${Date.now()}.png`);
+  };
+
   const handleBgUpload = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -326,6 +403,7 @@ export function CustomizeStudio({
     customization.stickerPackId,
     customization.roundedSlots,
     currentTab === "frame",
+    customization.photoCrops,
   );
 
   const visibleFrames = useMemo(
@@ -358,6 +436,21 @@ export function CustomizeStudio({
               <ArrowLeftIcon className="h-4 w-4" />
               <span>Kamera</span>
             </button>
+            <button
+              type="button"
+              disabled={!previewUrl}
+              aria-pressed={decorVisualActive}
+              onClick={() => handleToggleDecorating(!decorVisualActive)}
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold transition-all duration-200 active:scale-[0.97] disabled:opacity-40 sm:px-3.5 sm:text-sm ${
+                decorVisualActive
+                  ? "bg-sea-600 text-white shadow-md shadow-sea-500/30 ring-2 ring-sea-300 ring-offset-1"
+                  : "bg-sea-500 text-white shadow-sm shadow-sea-500/25 hover:bg-sea-600"
+              }`}
+            >
+              <PenIcon className="h-4 w-4" />
+              <span className="hidden min-[400px]:inline">Coret & Stiker</span>
+              <span className="min-[400px]:hidden">Hias</span>
+            </button>
           </div>
 
           <div className="flex rounded-full bg-sea-100 p-1" role="group" aria-label="Jenis hasil">
@@ -380,7 +473,26 @@ export function CustomizeStudio({
           </div>
         </div>
 
-        <div className="relative my-3 flex h-[46dvh] min-h-[280px] flex-col gap-2 overflow-hidden rounded-3xl bg-gradient-to-br from-sea-50 via-white to-sea-300/50 p-3 sm:h-[52dvh] sm:p-4 lg:h-auto lg:min-h-0 lg:flex-1">
+        <div
+          className={`relative my-3 flex min-h-[280px] flex-col gap-2 overflow-hidden rounded-3xl bg-gradient-to-br from-sea-50 via-white to-sea-300/50 p-3 transition-[height] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:p-4 lg:h-auto lg:min-h-0 lg:flex-1 ${
+            decorVisualActive ? "h-[68dvh] sm:h-[70dvh]" : "h-[46dvh] sm:h-[52dvh]"
+          }`}
+        >
+          {isDecorating && previewUrl && previewSize ? (
+            <DecorStage
+              previewUrl={previewUrl}
+              previewSize={previewSize}
+              items={getDecorItems(customization)}
+              exiting={decorExiting}
+              onChange={(next) =>
+                onUpdateCustomization({
+                  decorations: { ...customization.decorations, [getDecorKey(customization)]: next },
+                })
+              }
+              onDone={() => handleToggleDecorating(false)}
+            />
+          ) : (
+          <>
           {isCollage && previewUrl && (
             <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-1">
               <span className="text-[11px] font-medium text-ink-soft">
@@ -420,20 +532,13 @@ export function CustomizeStudio({
             </div>
           )}
 
-          <div
-            className="relative flex min-h-0 w-full flex-1 items-center justify-center"
-            style={isCollage && previewUrl ? { containerType: "size" } : undefined}
-          >
-            {previewUrl ? (
-              isCollage ? (
-                <div
-                  ref={collageBoxRef}
-                  className="relative select-none"
-                  style={{
-                    width: "min(100cqw, calc(100cqh * 9 / 16))",
-                    height: "min(100cqh, calc(100cqw * 16 / 9))",
-                  }}
-                >
+          {previewUrl ? (
+            <PanZoomViewport
+              key={`${customization.outputMode}-${customization.layoutId}`}
+              aspect={isCollage ? 9 / 16 : previewSize ? previewSize.w / previewSize.h : 0.5}
+            >
+              {isCollage ? (
+                <div ref={collageBoxRef} className="relative h-full w-full select-none">
                   <img
                     key={`${customization.outputMode}-${customization.layoutId}-${customization.collageThemeId}-${customization.collageLayoutId}`}
                     src={previewUrl}
@@ -455,6 +560,7 @@ export function CustomizeStudio({
                             role="button"
                             tabIndex={0}
                             aria-label={`Geser Frame ${slot.index + 1}`}
+                            data-no-pan
                             onPointerDown={(e) => {
                               e.stopPropagation();
                               e.currentTarget.setPointerCapture(e.pointerId);
@@ -548,6 +654,7 @@ export function CustomizeStudio({
                               role="button"
                               tabIndex={0}
                               aria-label={`Geser atau edit ${label}`}
+                              data-no-pan
                               onPointerDown={(e) => {
                                 e.stopPropagation();
                                 e.currentTarget.setPointerCapture(e.pointerId);
@@ -620,17 +727,80 @@ export function CustomizeStudio({
                   key={`${customization.outputMode}-${customization.layoutId}-${customization.collageThemeId}-${customization.collageLayoutId}`}
                   src={previewUrl}
                   alt={isPoster ? "Preview poster" : "Preview photo strip"}
-                  className="animate-strip-print max-h-full max-w-full rounded-xl object-contain shadow-[0_24px_60px_-12px_rgba(42,86,119,0.3)]"
+                  draggable={false}
+                  className="animate-strip-print h-full w-full select-none rounded-xl shadow-[0_24px_60px_-12px_rgba(42,86,119,0.3)]"
                 />
-              )
-            ) : (
-              <div className="flex flex-col items-center gap-2 text-sm font-medium text-ink-soft">
-                <SparklesIcon className="h-7 w-7 animate-pulse text-sea-400" />
-                <span>Sebentar, foto kamu lagi disusun…</span>
-              </div>
-            )}
-          </div>
+              )}
+            </PanZoomViewport>
+          ) : (
+            <div className="m-auto flex flex-col items-center gap-2 text-sm font-medium text-ink-soft">
+              <SparklesIcon className="h-7 w-7 animate-pulse text-sea-400" />
+              <span>Sebentar, foto kamu lagi disusun…</span>
+            </div>
+          )}
+          </>
+          )}
         </div>
+
+        {filledShotCount > 0 && (
+          <div
+            aria-hidden={decorVisualActive}
+            className={`grid shrink-0 transition-all duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              !decorVisualActive
+                ? "mb-2 grid-rows-[1fr] opacity-100"
+                : "pointer-events-none mb-0 grid-rows-[0fr] opacity-0"
+            }`}
+          >
+            <div className="min-h-0 overflow-hidden">
+              <div className="fade-x -mx-1 flex items-center gap-2 overflow-x-auto px-3 py-1">
+                <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-ink-soft">
+                  <CropIcon className="h-3.5 w-3.5" />
+                  Atur foto:
+                </span>
+                {shots.map((shot, idx) =>
+                  shot ? (
+                    <button
+                      key={shot.id}
+                      type="button"
+                      onClick={() => setCropShotIdx(idx)}
+                      aria-label={`Atur posisi foto ${idx + 1}`}
+                      className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl ring-2 ring-white shadow-sm transition hover:ring-sea-400"
+                    >
+                      { }
+                      <img src={shot.dataUrl} alt="" className="h-full w-full object-cover" />
+                      <span className="absolute bottom-0 right-0 rounded-tl-md bg-slate-900/70 px-1 text-[9px] font-bold text-white">
+                        {idx + 1}
+                      </span>
+                      {customization.photoCrops[shot.id] && (
+                        <span className="absolute left-0.5 top-0.5 h-2 w-2 rounded-full bg-sea-400 ring-1 ring-white" />
+                      )}
+                    </button>
+                  ) : null,
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {cropShotIdx !== null && shots[cropShotIdx] && (
+          <PhotoCropEditor
+            key={shots[cropShotIdx]!.id}
+            shot={shots[cropShotIdx]!}
+            shotNumber={cropShotIdx + 1}
+            aspect={cropAspectFor(cropShotIdx)}
+            initial={customization.photoCrops[shots[cropShotIdx]!.id]}
+            filterCss={FILTER_MAP[customization.filterId]?.cssFilter ?? "none"}
+            onClose={() => setCropShotIdx(null)}
+            onSave={(crop) => {
+              const id = shots[cropShotIdx]!.id;
+              const next = { ...customization.photoCrops };
+              if (crop.zoom === 1 && crop.x === 0 && crop.y === 0 && crop.rot === 0) delete next[id];
+              else next[id] = crop;
+              onUpdateCustomization({ photoCrops: next });
+              setCropShotIdx(null);
+            }}
+          />
+        )}
 
         {missingCollageShots > 0 && (
           <div className="mb-2 flex shrink-0 flex-col gap-2 rounded-2xl bg-amber-50 px-3.5 py-2.5 ring-1 ring-amber-200 sm:flex-row sm:items-center sm:justify-between">
@@ -676,11 +846,20 @@ export function CustomizeStudio({
           <button
             type="button"
             disabled={!previewUrl}
-            onClick={() => void onDownloadPng()}
+            onClick={() => void handlePrimaryDownload()}
             className="inline-flex h-12 min-w-[180px] flex-1 items-center justify-center gap-2 rounded-2xl bg-sea-500 px-5 text-base font-semibold text-white shadow-lg shadow-sea-500/30 transition hover:bg-sea-600 active:scale-[0.99] disabled:opacity-40"
           >
-            <DownloadIcon className="h-5 w-5" />
-            <span>Download {isPoster ? "poster" : isCollage ? "kolase" : "foto"}</span>
+            {supportsPrintMockup ? (
+              <>
+                <SparklesIcon className="h-5 w-5" />
+                <span>Preview</span>
+              </>
+            ) : (
+              <>
+                <DownloadIcon className="h-5 w-5" />
+                <span>Download {isPoster ? "poster" : isCollage ? "kolase" : "foto"}</span>
+              </>
+            )}
           </button>
 
           <SecondaryButton disabled={!previewUrl} onClick={() => void handleSave()}>
@@ -1642,6 +1821,15 @@ export function CustomizeStudio({
           </div>
         </div>
       </aside>
+
+      <DownloadModal
+        open={downloadModalOpen && supportsPrintMockup}
+        outputLabel={isPoster ? "poster" : isCollage ? "kolase" : "foto"}
+        slug={downloadSlug}
+        getFinalCanvas={getFinalCanvas}
+        onSaveDataUrl={(url) => onSaveToGallery(url)}
+        onClose={() => setDownloadModalOpen(false)}
+      />
     </div>
   );
 }

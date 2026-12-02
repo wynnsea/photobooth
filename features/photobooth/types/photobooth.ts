@@ -5,6 +5,8 @@ export type BoothStage = "capture" | "customize";
 
 export type TimerOption = 0 | 3 | 5;
 
+export type CaptureMode = "auto" | "manual";
+
 export type FilterId =
   | "natural"
   | "seoul-glow"
@@ -147,6 +149,42 @@ export interface CapturedShot {
   height: number;
 }
 
+/** How one photo sits inside its frame window. Default = { zoom: 1, x: 0, y: 0, rot: 0 }. */
+export interface PhotoCrop {
+  /** 1 = just fills the window; up to 3× closer. */
+  zoom: number;
+  /** Pan within the spare image area, -1 (left/top edge) … 1 (right/bottom edge). */
+  x: number;
+  y: number;
+  /** Straighten / tilt in degrees. */
+  rot: number;
+}
+
+/** A freehand line drawn on the result. Coordinates are 0–1 of the output canvas. */
+export interface DecorStroke {
+  kind: "stroke";
+  id: string;
+  style: "pen" | "neon";
+  color: string;
+  /** Line width as a fraction of the canvas width. */
+  width: number;
+  /** Flat list of normalised points: x0, y0, x1, y1, … */
+  points: number[];
+}
+
+/** A sticker placed on the result. x/y are its centre (0–1), size is a fraction of the canvas width. */
+export interface DecorSticker {
+  kind: "sticker";
+  id: string;
+  stickerId: string;
+  x: number;
+  y: number;
+  size: number;
+  rot: number;
+}
+
+export type DecorItem = DecorStroke | DecorSticker;
+
 export interface StripCustomization {
   layoutId: LayoutId;
   frameId: FrameId;
@@ -159,6 +197,10 @@ export interface StripCustomization {
   roundedSlots: boolean;
   /** "strip" = one photo strip; "collage" = freeform 9:16 collage; "poster" = two strips combined on a poster. */
   outputMode: OutputMode;
+  /** Per-photo crop, keyed by CapturedShot.id so it follows the photo into any frame. */
+  photoCrops: Record<string, PhotoCrop>;
+  /** Doodles & stickers, kept per output shape (see getDecorKey) so they line up with the canvas. */
+  decorations: Record<string, DecorItem[]>;
   posterThemeId: PosterThemeId;
   /** Frame for the right-hand strip on the poster; null = same as `frameId`. */
   secondFrameId: FrameId | null;

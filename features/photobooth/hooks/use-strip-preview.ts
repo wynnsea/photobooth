@@ -7,11 +7,12 @@ import {
   renderPhotoStrip,
 } from "../lib/canvas-renderer";
 import { renderCollage } from "../lib/collage-renderer";
+import { getDecorItems, paintDecorations } from "../lib/decor-renderer";
 import { renderPoster } from "../lib/poster-renderer";
 import type { CapturedShot, StripCustomization } from "../types/photobooth";
 
-/** Renders the final output: a single strip, freeform collage, or two strips combined on a poster. */
-async function renderOutput(
+/** Renders the base output: a single strip, freeform collage, or two strips combined on a poster. */
+async function renderBase(
   shots: (CapturedShot | null)[],
   customization: StripCustomization,
 ): Promise<HTMLCanvasElement> {
@@ -35,14 +36,29 @@ async function renderOutput(
   });
 }
 
+/** Base output plus the user's doodles and stickers on top. */
+async function renderOutput(
+  shots: (CapturedShot | null)[],
+  customization: StripCustomization,
+  skipStickers = false,
+): Promise<HTMLCanvasElement> {
+  const canvas = await renderBase(shots, customization);
+  return paintDecorations(canvas, getDecorItems(customization), { skipStickers });
+}
+
 export function useStripPreview(
   shots: (CapturedShot | null)[],
   customization: StripCustomization,
   enabled: boolean,
+  /** While stickers are being moved around they are shown as live overlays instead. */
+  hideStickers = false,
 ) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewSize, setPreviewSize] = useState<{ w: number; h: number } | null>(null);
   const [isRendering, setIsRendering] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  /** True when canvasRef holds the complete output (stickers included). */
+  const isFullRef = useRef(false);
 
   useEffect(() => {
     if (!enabled) return;
@@ -51,9 +67,11 @@ export function useStripPreview(
     const runRender = async () => {
       setIsRendering(true);
       try {
-        const canvas = await renderOutput(shots, customization);
+        const canvas = await renderOutput(shots, customization, hideStickers);
         if (cancelled) return;
         canvasRef.current = canvas;
+        isFullRef.current = !hideStickers;
+        setPreviewSize({ w: canvas.width, h: canvas.height });
         setPreviewUrl(canvas.toDataURL("image/png"));
       } finally {
         if (!cancelled) {
@@ -67,11 +85,20 @@ export function useStripPreview(
     return () => {
       cancelled = true;
     };
-  }, [shots, customization, enabled]);
+  }, [shots, customization, enabled, hideStickers]);
+
+  const getFinalCanvas = useCallback(async () => {
+    if (canvasRef.current && isFullRef.current) return canvasRef.current;
+    return renderOutput(shots, customization, false);
+  }, [customization, shots]);
+
+  const getFinalDataUrl = useCallback(async () => {
+    const canvas = await getFinalCanvas();
+    return canvas.toDataURL("image/png");
+  }, [getFinalCanvas]);
 
   const downloadPng = useCallback(async () => {
-    const canvas = canvasRef.current ?? (await renderOutput(shots, customization));
-    canvasRef.current = canvas;
+    const canvas = await getFinalCanvas();
     const slug =
       customization.outputMode === "poster"
         ? `poster-${customization.posterThemeId}`
@@ -79,18 +106,20 @@ export function useStripPreview(
           ? `collage-${customization.collageThemeId}`
           : customization.layoutId;
     await downloadCanvasAsPng(canvas, `wynnsea-${slug}-${Date.now()}.png`);
-  }, [customization, shots]);
+  }, [customization, getFinalCanvas]);
 
   const copyToClipboard = useCallback(async () => {
-    const canvas = canvasRef.current ?? (await renderOutput(shots, customization));
-    canvasRef.current = canvas;
+    const canvas = await getFinalCanvas();
     return copyCanvasToClipboard(canvas);
-  }, [customization, shots]);
+  }, [getFinalCanvas]);
 
   return {
     previewUrl,
+    previewSize,
     isRendering,
     downloadPng,
     copyToClipboard,
+    getFinalCanvas,
+    getFinalDataUrl,
   };
 }

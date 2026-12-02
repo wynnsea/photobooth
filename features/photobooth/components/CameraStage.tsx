@@ -18,6 +18,7 @@ import type { VideoDeviceInfo } from "../hooks/use-camera";
 import { LAYOUT_TEMPLATES } from "../constants/layouts";
 import type {
   CameraStatus,
+  CaptureMode,
   FilterId,
   LayoutId,
   LayoutTemplate,
@@ -34,6 +35,7 @@ interface CameraStageProps {
   activeDeviceId: string;
   isMirrored: boolean;
   timerSeconds: TimerOption;
+  captureMode: CaptureMode;
   isCapturing: boolean;
   countdownValue: number | null;
   isFlashing: boolean;
@@ -47,6 +49,7 @@ interface CameraStageProps {
   onSelectLayout: (id: LayoutId) => void;
   onToggleMirror: () => void;
   onCycleTimer: () => void;
+  onChangeCaptureMode: (mode: CaptureMode) => void;
   onSelectDevice: (deviceId: string) => void;
   onRetryCamera: () => void;
   onStartCapture: () => void;
@@ -62,6 +65,7 @@ export function CameraStage({
   activeDeviceId,
   isMirrored,
   timerSeconds,
+  captureMode,
   isCapturing,
   countdownValue,
   isFlashing,
@@ -74,6 +78,7 @@ export function CameraStage({
   onSelectLayout,
   onToggleMirror,
   onCycleTimer,
+  onChangeCaptureMode,
   onSelectDevice,
   onRetryCamera,
   onStartCapture,
@@ -154,13 +159,43 @@ export function CameraStage({
 
       {/* Viewfinder card */}
       <div className="glass-card flex flex-col overflow-hidden rounded-[32px] p-2 lg:min-h-0 lg:flex-1">
-        <div className="flex shrink-0 items-center justify-between gap-2 px-2.5 pb-1.5 pt-1">
-          <WindowDots />
-          {extraShotCount > 0 && (
-            <span className="truncate rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
-              +{extraShotCount} foto tambahan untuk kolase
-            </span>
-          )}
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-2.5 pb-1.5 pt-1">
+          <div className="flex items-center gap-2">
+            <WindowDots />
+            {extraShotCount > 0 && (
+              <span className="truncate rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+                +{extraShotCount} foto tambahan untuk kolase
+              </span>
+            )}
+          </div>
+          <div
+            className="flex rounded-full bg-sea-100 p-0.5"
+            role="group"
+            aria-label="Mode ambil foto"
+          >
+            {(
+              [
+                { id: "auto", label: "Otomatis" },
+                { id: "manual", label: "Satu per satu" },
+              ] as const
+            ).map((opt) => {
+              const active = captureMode === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  disabled={isCapturing}
+                  aria-pressed={active}
+                  onClick={() => onChangeCaptureMode(opt.id)}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition disabled:opacity-50 sm:px-3 sm:text-xs ${
+                    active ? "bg-white text-ink shadow-sm" : "text-ink-soft hover:text-ink"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
         <div className="flex items-center justify-center lg:min-h-0 lg:flex-1">
           <div
@@ -448,20 +483,30 @@ export function CameraStage({
                   <CameraIcon className="h-4 w-4" />
                 </span>
                 <span>
-                  {isComplete
-                    ? "Foto ulang semua"
-                    : filledCount > 0
-                      ? "Lanjutkan foto"
-                      : "Mulai foto"}
+                  {captureMode === "manual"
+                    ? isComplete
+                      ? `Foto ulang (1/${layout.shotCount})`
+                      : `Jepret foto ${filledCount + 1}/${layout.shotCount}`
+                    : isComplete
+                      ? "Foto ulang semua"
+                      : filledCount > 0
+                        ? "Lanjutkan foto"
+                        : "Mulai foto"}
                 </span>
               </button>
             )}
             <span className="text-[11px] text-ink-soft">
-              {isCapturing
-                ? "Kamera lagi jepret otomatis…"
-                : timerSeconds > 0
-                  ? `Hitung mundur ${timerSeconds} detik, jepret ${layout.shotCount}× otomatis`
-                  : `Langsung jepret ${layout.shotCount}× otomatis`}
+              {captureMode === "manual"
+                ? isCapturing
+                  ? "Siap-siap, jepret 1 foto…"
+                  : timerSeconds > 0
+                    ? `Timer ${timerSeconds} detik · 1 foto tiap klik biar sempat ganti gaya`
+                    : "Langsung jepret 1 foto tiap klik, bebas ganti gaya dulu"
+                : isCapturing
+                  ? "Kamera lagi jepret otomatis…"
+                  : timerSeconds > 0
+                    ? `Hitung mundur ${timerSeconds} detik, jepret ${layout.shotCount}× otomatis`
+                    : `Langsung jepret ${layout.shotCount}× otomatis`}
             </span>
           </div>
         </div>

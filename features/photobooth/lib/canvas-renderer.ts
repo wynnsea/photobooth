@@ -5,6 +5,7 @@ import type {
   CapturedShot,
   FrameTheme,
   LayoutTemplate,
+  PhotoCrop,
   StickerPackId,
   StripCustomization,
 } from "../types/photobooth";
@@ -87,7 +88,12 @@ export function drawImageCover(
   dy: number,
   dWidth: number,
   dHeight: number,
+  crop?: PhotoCrop | null,
 ) {
+  if (crop && (crop.zoom !== 1 || crop.x || crop.y || crop.rot)) {
+    drawImageCropped(ctx, img, dx, dy, dWidth, dHeight, crop);
+    return;
+  }
   const imgRatio = img.naturalWidth / img.naturalHeight;
   const boxRatio = dWidth / dHeight;
 
@@ -105,6 +111,50 @@ export function drawImageCover(
   }
 
   ctx.drawImage(img, sx, sy, sWidth, sHeight, dx, dy, dWidth, dHeight);
+}
+
+/**
+ * Geometry of a cropped photo in a dW×dH window: the drawn image size and how far
+ * (in window px, along the image's rotated axes) it can pan before a gap shows.
+ */
+export function getCropGeometry(imgW: number, imgH: number, dW: number, dH: number, crop: PhotoCrop) {
+  const th = ((crop.rot || 0) * Math.PI) / 180;
+  const c = Math.abs(Math.cos(th));
+  const s = Math.abs(Math.sin(th));
+  const needW = dW * c + dH * s;
+  const needH = dW * s + dH * c;
+  const iw0 = imgW || 1;
+  const ih0 = imgH || 1;
+  const scale = Math.max(needW / iw0, needH / ih0) * Math.max(1, crop.zoom || 1);
+  const iw = iw0 * scale;
+  const ih = ih0 * scale;
+  return { th, iw, ih, maxX: Math.max(0, (iw - needW) / 2), maxY: Math.max(0, (ih - needH) / 2) };
+}
+
+/**
+ * Cover-fit with the user's zoom / pan / tilt. The image is always scaled so the
+ * (possibly rotated) window stays fully covered, so no empty corners appear.
+ */
+export function drawImageCropped(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  dx: number,
+  dy: number,
+  dW: number,
+  dH: number,
+  crop: PhotoCrop,
+) {
+  const { th, iw, ih, maxX, maxY } = getCropGeometry(img.naturalWidth, img.naturalHeight, dW, dH, crop);
+  const px = Math.max(-1, Math.min(1, crop.x || 0));
+  const py = Math.max(-1, Math.min(1, crop.y || 0));
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(dx, dy, dW, dH);
+  ctx.clip();
+  ctx.translate(dx + dW / 2, dy + dH / 2);
+  ctx.rotate(th);
+  ctx.drawImage(img, -iw / 2 - px * maxX, -ih / 2 - py * maxY, iw, ih);
+  ctx.restore();
 }
 
 function mulberry32(seed: number) {
@@ -481,7 +531,7 @@ export type StripRenderOptions = Pick<
   | "dateText"
   | "showBrandMark"
   | "roundedSlots"
->;
+> & { photoCrops?: StripCustomization["photoCrops"] };
 
 export async function renderPhotoStrip(
   shots: (CapturedShot | null)[],
@@ -550,7 +600,16 @@ export async function renderPhotoStrip(
       if ("filter" in ctx) {
         ctx.filter = filter.cssFilter;
       }
-      drawImageCover(ctx, img, slot.x, slot.y, slot.width, slot.height);
+      const shotId = shots[index]?.id;
+      drawImageCover(
+        ctx,
+        img,
+        slot.x,
+        slot.y,
+        slot.width,
+        slot.height,
+        shotId ? customization.photoCrops?.[shotId] : null,
+      );
       if ("filter" in ctx) {
         ctx.filter = "none";
       }

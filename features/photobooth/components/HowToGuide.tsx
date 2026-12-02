@@ -25,8 +25,8 @@ const STEPS = [
   },
   {
     icon: DownloadIcon,
-    title: "Download",
-    body: "Tekan “Download”, hasilnya tersimpan di HP atau laptop kamu. Gratis, tanpa daftar akun.",
+    title: "Hias & download",
+    body: "Tekan “Coret & Stiker” buat corat-coret dan tempel stiker lucu, atau “Atur foto” buat geser & zoom fotonya. Lalu tekan “Download”, gratis tanpa daftar akun.",
   },
 ];
 
@@ -88,8 +88,9 @@ export function HowToGuide({ isOpen, onClose }: HowToGuideProps) {
         </ol>
 
         <p className="mt-4 rounded-2xl bg-sea-100 px-4 py-3 text-xs leading-relaxed text-ink-soft">
-          🔒 Foto kamu diproses langsung di browser dan <b className="text-ink">tidak dikirim ke server mana pun</b>.
-          Nggak punya kamera? Pakai tombol <b className="text-ink">Upload</b> untuk memilih foto dari galeri.
+          🔒 Fotomu cuma diolah di HP/laptop kamu sendiri dan{" "}
+          <b className="text-ink">tidak pernah disimpan di mana pun</b>. Nggak punya kamera? Pakai
+          tombol <b className="text-ink">Upload</b> untuk memilih foto dari galeri.
         </p>
 
         <button
