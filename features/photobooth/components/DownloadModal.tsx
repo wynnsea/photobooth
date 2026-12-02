@@ -143,13 +143,13 @@ export function DownloadModal({
       aria-labelledby="download-modal-title"
     >
       <div
-        className="animate-pop-in glass-card relative flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-[28px] bg-white/95 shadow-2xl lg:grid lg:grid-cols-12"
+        className="animate-pop-in glass-card relative flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-y-auto overscroll-contain rounded-[28px] bg-white/95 shadow-2xl lg:grid lg:grid-cols-12 lg:overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Preview Stage */}
-        <div className="relative flex min-h-[300px] flex-col items-center justify-center bg-gradient-to-br from-sea-50 via-white to-sea-200/60 p-4 sm:min-h-[380px] sm:p-6 lg:col-span-6">
+        <div className="relative flex min-h-[240px] shrink-0 flex-col items-center justify-center bg-gradient-to-br from-sea-50 via-white to-sea-200/60 p-4 sm:min-h-[380px] sm:p-6 lg:col-span-6 lg:min-h-0">
           <div className="mb-3 flex w-full items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-ink shadow-sm ring-1 ring-sea-100">
+            <span className="inline-flex min-w-0 items-center gap-1.5 truncate rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-ink shadow-sm ring-1 ring-sea-100">
               <CameraIcon className="h-3.5 w-3.5 text-sea-500" />
               {activeScene.id === "original"
                 ? `Hasil Asli (${outputLabel})`
@@ -171,7 +171,7 @@ export function DownloadModal({
                 key={sceneId}
                 src={previewUrl}
                 alt={`Preview ${activeScene.name}`}
-                className={`animate-panel-in max-h-[40dvh] max-w-full rounded-2xl object-contain shadow-[0_24px_60px_-14px_rgba(15,23,42,0.38)] transition-opacity duration-200 lg:max-h-[72dvh] ${
+                className={`animate-panel-in max-h-[38dvh] max-w-full rounded-2xl object-contain shadow-[0_24px_60px_-14px_rgba(15,23,42,0.38)] transition-opacity duration-200 lg:max-h-[72dvh] ${
                   isRendering ? "opacity-60" : "opacity-100"
                 }`}
               />
@@ -194,7 +194,7 @@ export function DownloadModal({
         </div>
 
         {/* Scene Controls & Actions */}
-        <div className="flex min-h-0 flex-1 flex-col justify-between gap-4 overflow-y-auto p-4 sm:p-6 lg:col-span-6">
+        <div className="flex flex-col justify-between gap-4 px-4 pt-4 sm:px-6 sm:pt-6 lg:col-span-6 lg:min-h-0 lg:overflow-y-auto lg:pb-6">
           <div className="space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -335,12 +335,12 @@ export function DownloadModal({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 border-t border-sea-100 pt-3">
+          <div className="sticky bottom-0 -mx-4 flex items-center gap-2 border-t border-sea-100 bg-white/95 px-4 pb-4 pt-3 sm:-mx-6 sm:px-6 sm:pb-6 lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:pb-0">
             <button
               type="button"
               disabled={!previewUrl || isRendering || isDownloading}
               onClick={() => void handleDownload()}
-              className="inline-flex h-12 min-w-[180px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-sea-500 px-5 text-sm font-semibold text-white shadow-lg shadow-sea-500/30 transition hover:bg-sea-600 active:scale-[0.99] disabled:opacity-45 sm:text-base"
+              className="inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-sea-500 px-5 text-sm font-semibold text-white shadow-lg shadow-sea-500/30 transition hover:bg-sea-600 active:scale-[0.99] disabled:opacity-45 sm:text-base"
             >
               <DownloadIcon className="h-5 w-5 shrink-0" />
               <span>
@@ -356,7 +356,7 @@ export function DownloadModal({
               type="button"
               disabled={!previewUrl || isRendering}
               onClick={() => void handleSaveDraft()}
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl border border-sea-200 bg-white px-4 text-sm font-semibold text-ink shadow-sm transition hover:border-sea-400 hover:bg-sea-50 disabled:opacity-45"
+              className="inline-flex h-12 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-2xl border border-sea-200 bg-white px-4 text-sm font-semibold text-ink shadow-sm transition hover:border-sea-400 hover:bg-sea-50 disabled:opacity-45"
             >
               {saved ? (
                 <CheckIcon className="h-4 w-4 text-emerald-500" />
