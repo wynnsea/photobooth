@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   CameraIcon,
   CheckIcon,
@@ -131,7 +132,9 @@ export function DownloadModal({
     saveTimerRef.current = window.setTimeout(() => setSaved(false), 2000);
   };
 
-  return (
+  // Portal to <body>: an ancestor with transform/backdrop-filter would otherwise
+  // trap this fixed overlay inside the page column (seen on phones).
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-3 backdrop-blur-md sm:p-5"
       onClick={onClose}
@@ -365,6 +368,7 @@ export function DownloadModal({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
