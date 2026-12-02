@@ -230,6 +230,34 @@ body {
   }
 }
 
+/* Phones/tablets: live backdrop blur behind big cards (with animated waves under
+   it) repaints every frame and drains low-end GPUs. Use a solid glass look instead. */
+@media (max-width: 1023px), (pointer: coarse) {
+  .glass-card {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: linear-gradient(150deg, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.86));
+  }
+  .booth-waves svg {
+    animation: none;
+  }
+}
+
+/* One-off hint on touch screens ("cubit untuk zoom") */
+@keyframes hint-fade {
+  0%, 75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+.animate-hint-fade {
+  animation: hint-fade 3.2s ease-out forwards;
+}
+
 /* iOS Safari zooms the page when focusing a field under 16px — keep inputs at 16px on phones. */
 @media (max-width: 639px) {
   input[type="text"],

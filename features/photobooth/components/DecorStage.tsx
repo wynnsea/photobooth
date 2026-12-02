@@ -348,16 +348,18 @@ export function DecorStage({
                     key={id}
                     type="button"
                     aria-pressed={tool === id}
+                    aria-label={label}
+                    title={label}
                     onClick={() => {
                       setTool(id);
                       if (id !== "sticker") setSelectedId(null);
                     }}
-                    className={`flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-semibold transition sm:text-xs ${
+                    className={`flex items-center gap-1 rounded-full px-2 py-1.5 text-[11px] font-semibold transition pointer-coarse:py-2 min-[400px]:px-2.5 sm:text-xs ${
                       tool === id ? "bg-sea-500 text-white shadow-sm" : "text-ink-soft hover:text-ink"
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5" />
-                    <span>{label}</span>
+                    <span className={tool === id ? "hidden min-[400px]:inline" : "hidden min-[440px]:inline"}>{label}</span>
                   </button>
                 ))}
               </div>
@@ -388,7 +390,7 @@ export function DecorStage({
                 <button
                   type="button"
                   onClick={onDone}
-                  className="flex h-8 items-center gap-1 rounded-full bg-sea-500 px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-sea-600"
+                  className="flex h-8 items-center gap-1 rounded-full bg-sea-500 px-2.5 text-xs font-semibold min-[400px]:px-3 text-white shadow-sm transition hover:bg-sea-600"
                 >
                   <CheckIcon className="h-3.5 w-3.5" />
                   Selesai
@@ -399,23 +401,7 @@ export function DecorStage({
             {/* Tool options */}
             <div key={tool === "pen" || tool === "neon" ? "draw" : tool} className="animate-panel-in">
               {tool === "pen" || tool === "neon" ? (
-                <div className="fade-x -mx-1 flex shrink-0 items-center gap-2.5 overflow-x-auto px-4 py-2">
-                  <div className="flex shrink-0 items-center gap-2">
-                    {COLORS.map((c) => (
-                      <button
-                        key={c}
-                        type="button"
-                        aria-label={`Warna ${c}`}
-                        aria-pressed={color === c}
-                        onClick={() => setColor(c)}
-                        className={`h-6 w-6 shrink-0 rounded-full ring-offset-2 transition ${
-                          color === c ? "scale-105 ring-2 ring-sea-500" : "ring-1 ring-slate-300 hover:scale-105"
-                        }`}
-                        style={{ background: c }}
-                      />
-                    ))}
-                  </div>
-                  <span className="h-5 w-px shrink-0 bg-sea-200" />
+                <div className="fade-x -mx-1 flex shrink-0 items-center gap-2 overflow-x-auto px-4 py-2">
                   <div className="flex shrink-0 items-center gap-1.5">
                     {SIZES.map((s) => (
                       <button
@@ -433,6 +419,22 @@ export function DecorStage({
                           style={{ width: s.dot, height: s.dot, background: sizeId === s.id ? "#fff" : color }}
                         />
                       </button>
+                    ))}
+                  </div>
+                  <span className="h-5 w-px shrink-0 bg-sea-200" />
+                  <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                    {COLORS.map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        aria-label={`Warna ${c}`}
+                        aria-pressed={color === c}
+                        onClick={() => setColor(c)}
+                        className={`h-6 w-6 shrink-0 rounded-full ring-offset-2 transition ${
+                          color === c ? "scale-105 ring-2 ring-sea-500" : "ring-1 ring-slate-300 hover:scale-105"
+                        }`}
+                        style={{ background: c }}
+                      />
                     ))}
                   </div>
                 </div>

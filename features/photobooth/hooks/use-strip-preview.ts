@@ -1,14 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  copyCanvasToClipboard,
-  downloadCanvasAsPng,
-  renderPhotoStrip,
-} from "../lib/canvas-renderer";
-import { renderCollage } from "../lib/collage-renderer";
-import { getDecorItems, paintDecorations } from "../lib/decor-renderer";
-import { renderPoster } from "../lib/poster-renderer";
+import { copyCanvasToClipboard, downloadCanvasAsPng, renderPhotoStrip } from "../lib/canvas-renderer";
 import type { CapturedShot, StripCustomization } from "../types/photobooth";
 
 /** Renders the base output: a single strip, freeform collage, or two strips combined on a poster. */
@@ -16,7 +9,9 @@ async function renderBase(
   shots: (CapturedShot | null)[],
   customization: StripCustomization,
 ): Promise<HTMLCanvasElement> {
+  // Collage / poster engines are big; load them only when that mode is used.
   if (customization.outputMode === "collage") {
+    const { renderCollage } = await import("../lib/collage-renderer");
     return renderCollage(shots, customization);
   }
   const stripA = await renderPhotoStrip(shots, customization);
@@ -28,6 +23,7 @@ async function renderBase(
       ? stripA
       : await renderPhotoStrip(shots, { ...customization, frameId: secondFrameId });
 
+  const { renderPoster } = await import("../lib/poster-renderer");
   return renderPoster(stripA, stripB, customization.posterThemeId, {
     title: customization.posterTitle,
     dateText: customization.dateText,
@@ -43,7 +39,10 @@ async function renderOutput(
   skipStickers = false,
 ): Promise<HTMLCanvasElement> {
   const canvas = await renderBase(shots, customization);
-  return paintDecorations(canvas, getDecorItems(customization), { skipStickers });
+  const { getDecorItems, paintDecorations } = await import("../lib/decor-renderer");
+  const items = getDecorItems(customization);
+  if (!items.length) return canvas;
+  return paintDecorations(canvas, items, { skipStickers });
 }
 
 export function useStripPreview(
@@ -59,6 +58,14 @@ export function useStripPreview(
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   /** True when canvasRef holds the complete output (stickers included). */
   const isFullRef = useRef(false);
+  const urlRef = useRef<string | null>(null);
+
+  useEffect(
+    () => () => {
+      if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!enabled) return;
@@ -71,8 +78,15 @@ export function useStripPreview(
         if (cancelled) return;
         canvasRef.current = canvas;
         isFullRef.current = !hideStickers;
+        // toBlob encodes off the main thread; toDataURL("image/png") on a
+        // full-size canvas froze phones for a few hundred ms on every change.
+        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+        if (cancelled || !blob) return;
+        const url = URL.createObjectURL(blob);
+        if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+        urlRef.current = url;
         setPreviewSize({ w: canvas.width, h: canvas.height });
-        setPreviewUrl(canvas.toDataURL("image/png"));
+        setPreviewUrl(url);
       } finally {
         if (!cancelled) {
           setIsRendering(false);

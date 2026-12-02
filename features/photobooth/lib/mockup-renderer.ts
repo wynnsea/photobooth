@@ -31,14 +31,14 @@ export const MOCKUP_SCENES: MockupSceneDef[] = [
     id: "jeans-pocket",
     name: "Jeans Gelap",
     subtitle: "Denim hitam",
-    thumbSrc: "/mockups/jeans-pocket-v2.jpg",
+    thumbSrc: "/mockups/jeans-pocket-v2.webp",
     supportsDouble: true,
   },
   {
     id: "jeans-blue",
     name: "Jeans Biru",
     subtitle: "Denim biru",
-    thumbSrc: "/mockups/jeans-blue.jpg",
+    thumbSrc: "/mockups/jeans-blue.webp",
     supportsDouble: true,
   },
 ];

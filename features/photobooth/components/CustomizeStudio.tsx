@@ -3,6 +3,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, ReactNode } from "react";
+import dynamic from "next/dynamic";
 import {
   ArrowLeftIcon,
   CheckIcon,
@@ -54,11 +55,13 @@ import type {
   OutputMode,
   StripCustomization,
 } from "../types/photobooth";
-import { DecorStage } from "./DecorStage";
-import { DownloadModal } from "./DownloadModal";
 import { FilterBar } from "./FilterBar";
 import { PanZoomViewport } from "./PanZoomViewport";
-import { PhotoCropEditor } from "./PhotoCropEditor";
+
+// Heavy, on-demand panels: only downloaded when the user opens them.
+const DecorStage = dynamic(() => import("./DecorStage").then((m) => m.DecorStage), { ssr: false });
+const PhotoCropEditor = dynamic(() => import("./PhotoCropEditor").then((m) => m.PhotoCropEditor), { ssr: false });
+const DownloadModal = dynamic(() => import("./DownloadModal").then((m) => m.DownloadModal), { ssr: false });
 
 interface CollageThemeSnapshot {
   collageLayoutId: StripCustomization["collageLayoutId"];
@@ -425,16 +428,17 @@ export function CustomizeStudio({
   return (
     <div className="grid grid-cols-1 gap-4 lg:h-full lg:grid-cols-12 lg:gap-5">
       {/* Preview */}
-      <section className="glass-card flex flex-col rounded-[32px] p-4 lg:col-span-6 lg:min-h-0 xl:col-span-7">
-        <div className="flex shrink-0 items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+      <section className="glass-card flex flex-col rounded-[28px] p-3 sm:rounded-[32px] sm:p-4 lg:col-span-6 lg:min-h-0 xl:col-span-7">
+        <div className="flex shrink-0 items-center justify-between gap-1.5 min-[360px]:gap-2">
+          <div className="flex items-center gap-1.5 min-[360px]:gap-2">
             <button
               type="button"
               onClick={onBackToCamera}
+              aria-label="Kembali ke kamera"
               className="inline-flex items-center gap-1.5 rounded-full border border-sea-100 bg-white px-2.5 py-1.5 text-xs font-semibold text-ink transition hover:border-sea-300 sm:px-3.5 sm:text-sm"
             >
               <ArrowLeftIcon className="h-4 w-4" />
-              <span>Kamera</span>
+              <span className="hidden min-[360px]:inline">Kamera</span>
             </button>
             <button
               type="button"
@@ -462,7 +466,7 @@ export function CustomizeStudio({
                   type="button"
                   aria-pressed={active}
                   onClick={() => setMode(mode)}
-                  className={`rounded-full px-2.5 py-1 text-xs font-semibold transition sm:px-3.5 sm:text-sm ${
+                  className={`rounded-full px-2 py-1 text-xs font-semibold transition min-[360px]:px-2.5 sm:px-3.5 sm:text-sm ${
                     active ? "bg-white text-ink shadow-sm" : "text-ink-soft hover:text-ink"
                   }`}
                 >
@@ -474,8 +478,8 @@ export function CustomizeStudio({
         </div>
 
         <div
-          className={`relative my-3 flex min-h-[280px] flex-col gap-2 overflow-hidden rounded-3xl bg-gradient-to-br from-sea-50 via-white to-sea-300/50 p-3 transition-[height] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:p-4 lg:h-auto lg:min-h-0 lg:flex-1 ${
-            decorVisualActive ? "h-[68dvh] sm:h-[70dvh]" : "h-[46dvh] sm:h-[52dvh]"
+          className={`relative my-3 flex min-h-[280px] flex-col gap-2 overflow-hidden rounded-3xl bg-gradient-to-br from-sea-50 via-white to-sea-300/50 p-2 transition-[height] min-[400px]:p-3 duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:p-4 lg:h-auto lg:min-h-0 lg:flex-1 ${
+            decorVisualActive ? "h-[72dvh] sm:h-[70dvh]" : "h-[56dvh] sm:h-[52dvh]"
           }`}
         >
           {isDecorating && previewUrl && previewSize ? (
@@ -1822,14 +1826,16 @@ export function CustomizeStudio({
         </div>
       </aside>
 
+      {downloadModalOpen && supportsPrintMockup && (
       <DownloadModal
-        open={downloadModalOpen && supportsPrintMockup}
+        open
         outputLabel={isPoster ? "poster" : isCollage ? "kolase" : "foto"}
         slug={downloadSlug}
         getFinalCanvas={getFinalCanvas}
         onSaveDataUrl={(url) => onSaveToGallery(url)}
         onClose={() => setDownloadModalOpen(false)}
       />
+      )}
     </div>
   );
 }

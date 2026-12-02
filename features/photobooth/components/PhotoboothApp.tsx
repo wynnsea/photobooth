@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { LAYOUT_MAP } from "../constants/layouts";
 import { useCamera } from "../hooks/use-camera";
 import { useCaptureSession } from "../hooks/use-capture-session";
 import { useStripPreview } from "../hooks/use-strip-preview";
-import { getResolvedCollageSlots } from "../lib/collage-renderer";
 import { MemorySessionStorageAdapter } from "../lib/storage-adapter";
 import type {
   BoothStage,
@@ -15,11 +15,21 @@ import type {
 } from "../types/photobooth";
 import { CameraStage } from "./CameraStage";
 import { CaptureFilmstrip } from "./CaptureFilmstrip";
-import { CustomizeStudio } from "./CustomizeStudio";
 import { GalleryDrawer } from "./GalleryDrawer";
 import { HeaderBar } from "./HeaderBar";
 import { HowToGuide } from "./HowToGuide";
 import { PrivacyNoticeModal } from "./PrivacyNoticeModal";
+
+// The editor (frames, collage, stickers, mockups) is only needed after the
+// photos are taken, so it loads in its own chunk instead of slowing the first visit.
+const CustomizeStudio = dynamic(() => import("./CustomizeStudio").then((m) => m.CustomizeStudio), {
+  ssr: false,
+  loading: () => (
+    <div className="glass-card flex h-[60dvh] items-center justify-center rounded-[32px] text-sm font-semibold text-ink-soft lg:h-full">
+      Menyiapkan studio…
+    </div>
+  ),
+});
 
 const PRIVACY_SEEN_KEY = "wynnsea-privacy-seen-v1";
 
@@ -119,12 +129,22 @@ export function PhotoboothApp() {
 
   // Collage layouts can have more frames than the strip (e.g. 5 or 6). In that
   // case the session asks for the extra photos instead of repeating old ones.
+  // Collage engine is loaded lazily, the first time collage mode is picked.
+  const [collageLib, setCollageLib] = useState<typeof import("../lib/collage-renderer") | null>(null);
+  useEffect(() => {
+    if (customization.outputMode !== "collage" || collageLib) return;
+    let alive = true;
+    void import("../lib/collage-renderer").then((mod) => alive && setCollageLib(mod));
+    return () => {
+      alive = false;
+    };
+  }, [customization.outputMode, collageLib]);
   const collageSlotCount = useMemo(
     () =>
-      customization.outputMode === "collage"
-        ? getResolvedCollageSlots(customization).filter((slot) => !slot.hidden).length
+      customization.outputMode === "collage" && collageLib
+        ? collageLib.getResolvedCollageSlots(customization).filter((slot) => !slot.hidden).length
         : 0,
-    [customization],
+    [customization, collageLib],
   );
   const sessionShotCount = Math.max(activeLayout.shotCount, collageSlotCount);
   const extraShotCount = sessionShotCount - activeLayout.shotCount;
