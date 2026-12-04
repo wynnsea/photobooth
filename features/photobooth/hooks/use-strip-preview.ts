@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { copyCanvasToClipboard, downloadCanvasAsPng, renderPhotoStrip } from "../lib/canvas-renderer";
+import { isMusicPosterTheme } from "../constants/music-poster";
 import type { CapturedShot, StripCustomization } from "../types/photobooth";
 
 /** Renders the base output: a single strip, freeform collage, or two strips combined on a poster. */
@@ -13,6 +14,11 @@ async function renderBase(
   if (customization.outputMode === "collage") {
     const { renderCollage } = await import("../lib/collage-renderer");
     return renderCollage(shots, customization);
+  }
+  // "Now playing" posters use the photos directly, not finished strips.
+  if (customization.outputMode === "poster" && isMusicPosterTheme(customization.posterThemeId)) {
+    const { renderMusicPoster } = await import("../lib/music-poster-renderer");
+    return renderMusicPoster(shots, customization, customization.posterThemeId);
   }
   const stripA = await renderPhotoStrip(shots, customization);
   if (customization.outputMode !== "poster") return stripA;

@@ -227,6 +227,7 @@ body {
   .animate-panel-in,
   .animate-pop-in,
   .animate-drift,
+  .preloader-bar,
   .booth-waves svg {
     animation: none;
   }
@@ -243,6 +244,21 @@ body {
   .booth-waves svg {
     animation: none;
   }
+}
+
+/* Preloader sound bars */
+@keyframes preloader-bar {
+  0%, 100% {
+    height: 10px;
+  }
+  50% {
+    height: 34px;
+  }
+}
+
+.preloader-bar {
+  height: 10px;
+  animation: preloader-bar 0.9s ease-in-out infinite;
 }
 
 /* One-off hint on touch screens ("cubit untuk zoom") */

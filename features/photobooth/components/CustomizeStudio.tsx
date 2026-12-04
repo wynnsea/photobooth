@@ -16,7 +16,6 @@ import {
   SparklesIcon,
   CameraIcon,
   UploadIcon,
-  CropIcon,
   PenIcon,
 } from "@/components/ui/icons";
 import { FRAME_CATEGORIES, FRAME_THEMES } from "../constants/frames";
@@ -43,8 +42,16 @@ import {
 import { downloadCanvasAsPng } from "../lib/canvas-renderer";
 import { getDecorItems, getDecorKey } from "../lib/decor-renderer";
 import { POSTER_THEMES, getPosterTheme } from "../lib/poster-renderer";
+import {
+  MUSIC_DEFAULT_ARTIST,
+  MUSIC_DEFAULT_TITLE,
+  MUSIC_POSTER_THEMES,
+  isMusicPosterTheme,
+} from "../constants/music-poster";
+import { POSTER_CATEGORIES, POSTER_CATEGORY, type PosterCategory } from "../constants/poster-categories";
 import type {
   CapturedShot,
+  PosterThemeId,
   CollageDecorLevel,
   CollageLayoutId,
   CollagePoint,
@@ -134,6 +141,8 @@ function getDefaultThemeSnapshot(themeId: CollageThemeId): CollageThemeSnapshot 
 }
 
 interface CustomizeStudioProps {
+  /** Label of the back button ("Kamera" in photobooth mode, "Foto" in template mode). */
+  backLabel?: string;
   shots: (CapturedShot | null)[];
   previewUrl: string | null;
   isRendering: boolean;
@@ -172,6 +181,7 @@ export function CustomizeStudio({
   onSaveToGallery,
   onBackToCamera,
   onUploadFiles,
+  backLabel = "Kamera",
 }: CustomizeStudioProps) {
   const extraUploadRef = useRef<HTMLInputElement | null>(null);
   const [downloadModalOpen, setDownloadModalOpen] = useState(false);
@@ -180,6 +190,8 @@ export function CustomizeStudio({
   const [frameTarget, setFrameTarget] = useState<"left" | "right">("left");
   const [cropShotIdx, setCropShotIdx] = useState<number | null>(null);
   const [collageCategory, setCollageCategory] = useState<"all" | "aesthetic" | "anime">("all");
+  const [posterCategory, setPosterCategory] = useState<PosterCategory | "all">("all");
+  const inPosterCategory = (id: PosterThemeId) => posterCategory === "all" || POSTER_CATEGORY[id] === posterCategory;
   const [decorExiting, setDecorExiting] = useState(false);
   const decorExitTimerRef = useRef<number | null>(null);
 
@@ -214,9 +226,10 @@ export function CustomizeStudio({
 
   const isPoster = customization.outputMode === "poster";
   const isCollage = customization.outputMode === "collage";
+  const isMusicPoster = isPoster && isMusicPosterTheme(customization.posterThemeId);
   const tabs = TABS.filter((tab) => {
     if (isCollage) return tab.id !== "frame";
-    if (isPoster) return true;
+    if (isPoster) return isMusicPoster ? tab.id !== "frame" : true;
     return tab.id !== "poster";
   });
   const currentTab: InspectorTab = tabs.some((tab) => tab.id === activeTab)
@@ -438,7 +451,7 @@ export function CustomizeStudio({
               className="inline-flex items-center gap-1.5 rounded-full border border-sea-100 bg-white px-2.5 py-1.5 text-xs font-semibold text-ink transition hover:border-sea-300 sm:px-3.5 sm:text-sm"
             >
               <ArrowLeftIcon className="h-4 w-4" />
-              <span className="hidden min-[360px]:inline">Kamera</span>
+              <span className="hidden min-[360px]:inline">{backLabel}</span>
             </button>
             <button
               type="button"
@@ -498,10 +511,7 @@ export function CustomizeStudio({
           ) : (
           <>
           {isCollage && previewUrl && (
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-1">
-              <span className="text-[11px] font-medium text-ink-soft">
-                Ketuk atau geser frame di preview
-              </span>
+            <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 px-1">
               <div className="flex items-center gap-1.5">
                 {customization.collageShowChat && (
                   <button
@@ -530,7 +540,7 @@ export function CustomizeStudio({
                       : "bg-white/95 text-ink-soft hover:text-ink"
                   }`}
                 >
-                  {showDragGuides ? "Garis bantu: On" : "Garis bantu: Off"}
+                  Garis bantu
                 </button>
               </div>
             </div>
@@ -757,10 +767,6 @@ export function CustomizeStudio({
           >
             <div className="min-h-0 overflow-hidden">
               <div className="fade-x -mx-1 flex items-center gap-2 overflow-x-auto px-3 py-1">
-                <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-ink-soft">
-                  <CropIcon className="h-3.5 w-3.5" />
-                  Atur foto:
-                </span>
                 {shots.map((shot, idx) =>
                   shot ? (
                     <button
@@ -768,6 +774,7 @@ export function CustomizeStudio({
                       type="button"
                       onClick={() => setCropShotIdx(idx)}
                       aria-label={`Atur posisi foto ${idx + 1}`}
+                      title={`Atur foto ${idx + 1}`}
                       className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl ring-2 ring-white shadow-sm transition hover:ring-sea-400"
                     >
                       { }
@@ -880,7 +887,7 @@ export function CustomizeStudio({
           onClick={() => document.getElementById("frame-picker")?.scrollIntoView({ behavior: "smooth" })}
           className="mt-3 flex items-center justify-center gap-1.5 text-xs font-semibold text-ink-soft lg:hidden"
         >
-          <span className="animate-bounce">↓</span> Pilih frame karakter di bawah
+          <span className="animate-bounce">↓</span> {isCollage || isPoster ? "Pilih tema" : "Pilih frame"}
         </button>
       </section>
 
@@ -898,6 +905,7 @@ export function CustomizeStudio({
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
+                title={tab.hint}
                 className={`flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-2 text-[11px] font-semibold transition sm:flex-row sm:gap-1.5 sm:px-2 sm:py-2.5 sm:text-xs xl:text-sm ${
                   active
                     ? "bg-white text-sea-600 shadow-sm"
@@ -911,19 +919,13 @@ export function CustomizeStudio({
           })}
         </div>
 
-        <p className="mt-3 shrink-0 rounded-2xl bg-sea-100/70 px-4 py-3 text-xs leading-relaxed text-ink-soft">
-          {TABS.find((tab) => tab.id === currentTab)?.hint}
-        </p>
 
         <div className="mt-3 min-h-0 flex-1 px-1 pb-2 pt-1.5 lg:overflow-y-auto lg:px-3 lg:pb-6 lg:pt-2">
           <div key={currentTab} className="animate-panel-in">
           {currentTab === "poster" && (
             isCollage ? (
               <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2 px-1">
-                  <span className="text-[11px] font-medium text-ink-soft">
-                    Tiap tema menyimpan pengaturannya sendiri
-                  </span>
+                <div className="flex items-center justify-end gap-2 px-1">
                   <button
                     type="button"
                     onClick={resetCurrentCollageTheme}
@@ -1003,20 +1005,64 @@ export function CustomizeStudio({
               </div>
             ) : (
               <div className="space-y-4">
-                <div>
-                  <FieldLabel htmlFor="poster-title">Judul poster</FieldLabel>
-                  <input
-                    id="poster-title"
-                    type="text"
-                    maxLength={24}
-                    value={customization.posterTitle}
-                    onChange={(e) => onUpdateCustomization({ posterTitle: e.target.value })}
-                    placeholder={getPosterTheme(customization.posterThemeId).defaultTitle}
-                    className="w-full rounded-2xl border border-sea-100 bg-white px-4 py-3 text-sm text-ink placeholder:text-ink-faint focus:border-sea-400 focus:outline-none focus:ring-4 focus:ring-sea-100"
-                  />
+                <div className="fade-x -mx-1 flex gap-1.5 overflow-x-auto px-2 py-0.5" role="group" aria-label="Kategori poster">
+                  {POSTER_CATEGORIES.map((chip) => (
+                    <button
+                      key={chip.id}
+                      type="button"
+                      aria-pressed={posterCategory === chip.id}
+                      onClick={() => setPosterCategory(chip.id)}
+                      className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                        posterCategory === chip.id
+                          ? "bg-sea-500 text-white shadow-sm"
+                          : "bg-white text-ink-soft ring-1 ring-sea-100 hover:text-ink"
+                      }`}
+                    >
+                      {chip.label}
+                    </button>
+                  ))}
                 </div>
                 <div className="grid grid-cols-2 gap-3 p-1 sm:grid-cols-3 lg:grid-cols-2">
-                  {POSTER_THEMES.map((theme) => {
+                  {MUSIC_POSTER_THEMES.filter((t) => inPosterCategory(t.id)).map((theme) => {
+                    const active = customization.posterThemeId === theme.id;
+                    return (
+                      <button
+                        key={theme.id}
+                        type="button"
+                        onClick={() => onUpdateCustomization({ posterThemeId: theme.id })}
+                        className={`overflow-hidden rounded-2xl bg-white text-left transition ${
+                          active ? "ring-[3px] ring-sea-500" : "ring-1 ring-sea-100 hover:ring-sea-300"
+                        }`}
+                      >
+                        <span className="relative block h-20" style={{ background: theme.swatch }}>
+                          {/* mini carousel */}
+                          <span className="absolute left-1/2 top-2 flex -translate-x-1/2 items-center gap-1">
+                            <span className="h-9 w-4 rounded-[3px] bg-white/25 [transform:perspective(60px)_rotateY(25deg)]" />
+                            <span className="flex h-12 w-9 flex-col gap-0.5 rounded-[4px] bg-white/15 p-0.5 ring-1 ring-white/50">
+                              <span className="h-7 w-full rounded-[2px] bg-white/80" />
+                              <span className="h-0.5 w-5 rounded bg-white/80" />
+                              <span className="h-0.5 w-3 rounded bg-white/50" />
+                            </span>
+                            <span className="h-9 w-4 rounded-[3px] bg-white/25 [transform:perspective(60px)_rotateY(-25deg)]" />
+                          </span>
+                          <span className="absolute bottom-1.5 left-1/2 h-1.5 w-16 -translate-x-1/2 rounded-full bg-white/20" />
+                          <span className="absolute left-1.5 top-1.5 rounded-full bg-white/90 px-1.5 py-0.5 text-[9px] font-bold text-sea-600 shadow-sm">
+                            BARU
+                          </span>
+                          {active && (
+                            <span className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-sea-500 text-white">
+                              <CheckIcon className="h-3 w-3" />
+                            </span>
+                          )}
+                        </span>
+                        <span className="block px-3 py-2.5">
+                          <span className="block text-xs font-semibold text-ink">{theme.name}</span>
+                          <span className="block truncate text-[10px] text-ink-soft">{theme.description}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                  {POSTER_THEMES.filter((t) => inPosterCategory(t.id)).map((theme) => {
                     const active = customization.posterThemeId === theme.id;
                     return (
                       <button
@@ -1029,8 +1075,18 @@ export function CustomizeStudio({
                       >
                         <span className="relative block h-20" style={{ background: theme.swatch }}>
                           <span className="absolute bottom-2 left-1/2 flex -translate-x-1/2 gap-1.5">
-                            <span className="h-11 w-4 -rotate-2 rounded-[2px] bg-white/90 shadow" />
-                            <span className="h-11 w-4 rotate-2 rounded-[2px] bg-white/90 shadow" />
+                            {[-1, 1].map((d) => (
+                              <span
+                                key={d}
+                                className={`h-11 w-4 ${
+                                  theme.stripStyle === "brutal"
+                                    ? "border-2 border-black bg-white shadow-[3px_3px_0_#111]"
+                                    : theme.stripStyle === "glass"
+                                      ? "rounded-[4px] bg-white/35 ring-1 ring-white/70 backdrop-blur-sm"
+                                      : `rounded-[2px] bg-white/90 shadow ${d < 0 ? "-rotate-2" : "rotate-2"}`
+                                }`}
+                              />
+                            ))}
                           </span>
                           {active && (
                             <span className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-sea-500 text-white">
@@ -1731,18 +1787,12 @@ export function CustomizeStudio({
                 </>
               )}
               {isPoster && (
-                <div>
-                  <FieldLabel htmlFor="poster-title-2">Judul poster</FieldLabel>
-                  <input
-                    id="poster-title-2"
-                    type="text"
-                    maxLength={24}
-                    value={customization.posterTitle}
-                    onChange={(e) => onUpdateCustomization({ posterTitle: e.target.value })}
-                    placeholder={getPosterTheme(customization.posterThemeId).defaultTitle}
-                    className="w-full rounded-2xl border border-sea-100 bg-white px-4 py-3 text-sm text-ink placeholder:text-ink-faint focus:border-sea-400 focus:outline-none focus:ring-4 focus:ring-sea-100"
-                  />
-                </div>
+                <PosterTextFields
+                  idPrefix="poster-details"
+                  shots={shots}
+                  customization={customization}
+                  onUpdate={onUpdateCustomization}
+                />
               )}
               {!isCollage && (
                 <>
@@ -1858,6 +1908,82 @@ function SecondaryButton({
     >
       {children}
     </button>
+  );
+}
+
+const TEXT_INPUT_CLS =
+  "w-full rounded-2xl border border-sea-100 bg-white px-4 py-3 text-sm text-ink placeholder:text-ink-faint focus:border-sea-400 focus:outline-none focus:ring-4 focus:ring-sea-100";
+
+/** Poster title (or song title + artist + cover photo for "now playing" posters). */
+function PosterTextFields({
+  idPrefix,
+  shots,
+  customization,
+  onUpdate,
+}: {
+  idPrefix: string;
+  shots: (CapturedShot | null)[];
+  customization: StripCustomization;
+  onUpdate: (patch: Partial<StripCustomization>) => void;
+}) {
+  const music = isMusicPosterTheme(customization.posterThemeId);
+  const photos = shots.filter((s): s is CapturedShot => !!s);
+  const coverIdx = Math.min(customization.posterCoverIndex, Math.max(0, photos.length - 1));
+  return (
+    <div className="space-y-4">
+      <div>
+        <FieldLabel htmlFor={`${idPrefix}-title`}>{music ? "Judul lagu" : "Judul poster"}</FieldLabel>
+        <input
+          id={`${idPrefix}-title`}
+          type="text"
+          maxLength={music ? 32 : 24}
+          value={customization.posterTitle}
+          onChange={(e) => onUpdate({ posterTitle: e.target.value })}
+          placeholder={music ? MUSIC_DEFAULT_TITLE : getPosterTheme(customization.posterThemeId).defaultTitle}
+          className={TEXT_INPUT_CLS}
+        />
+      </div>
+      {music && (
+        <>
+          <div>
+            <FieldLabel htmlFor={`${idPrefix}-artist`}>Nama artis</FieldLabel>
+            <input
+              id={`${idPrefix}-artist`}
+              type="text"
+              maxLength={40}
+              value={customization.posterArtist}
+              onChange={(e) => onUpdate({ posterArtist: e.target.value })}
+              placeholder={MUSIC_DEFAULT_ARTIST}
+              className={TEXT_INPUT_CLS}
+            />
+          </div>
+          {photos.length > 1 && (
+            <div>
+              <FieldLabel>Foto sampul (yang di tengah)</FieldLabel>
+              <div className="flex flex-wrap gap-2">
+                {photos.map((shot, idx) => (
+                  <button
+                    key={shot.id}
+                    type="button"
+                    aria-label={`Jadikan foto ${idx + 1} sampul`}
+                    aria-pressed={coverIdx === idx}
+                    onClick={() => onUpdate({ posterCoverIndex: idx })}
+                    className={`relative h-14 w-14 overflow-hidden rounded-xl transition ${
+                      coverIdx === idx ? "ring-[3px] ring-sea-500" : "ring-1 ring-sea-100 hover:ring-sea-300"
+                    }`}
+                  >
+                    <img src={shot.dataUrl} alt="" className="h-full w-full object-cover" />
+                    <span className="absolute bottom-0.5 right-0.5 rounded-full bg-slate-900/70 px-1 text-[9px] font-bold text-white">
+                      {idx + 1}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </div>
   );
 }
 

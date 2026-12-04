@@ -39,8 +39,12 @@ interface PosterThemeDef {
   paintUnder: (ctx: Ctx, rand: Rand) => void;
   /** Decorations on top of the strips (tape, scribbles, pins…). */
   paintOver: (ctx: Ctx, rand: Rand, strips: PlacedStrip[]) => void;
+  /** How the two strips sit on the poster (default: soft drop shadow). */
+  stripStyle?: "brutal" | "glass";
   title: {
-    font: "rounded" | "serif";
+    font: "rounded" | "serif" | "sans";
+    /** Solid box behind the title with a hard offset shadow (neo-brutalism). */
+    box?: { fill: string; border: string; shadow: string };
     color: string | ((ctx: Ctx, y: number, size: number) => CanvasGradient);
     outline?: string;
     glow?: string;
@@ -211,7 +215,276 @@ function textBars(ctx: Ctx, x: number, y: number, w: number, h: number, rand: Ra
 
 // ── Themes ───────────────────────────────────────────────
 
+// ── Neo-brutalism & glass helpers ────────────────────────
+
+const INK = "#111111";
+
+/** Flat shape with a thick ink border and a hard (unblurred) offset shadow. */
+function brutalShape(ctx: Ctx, path: () => void, fill: string, offset = 18) {
+  ctx.save();
+  ctx.translate(offset, offset);
+  path();
+  ctx.fillStyle = INK;
+  ctx.fill();
+  ctx.restore();
+  path();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.lineWidth = 9;
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+}
+
+function brutalLabel(ctx: Ctx, cx: number, cy: number, text: string, fill: string, rot = 0, size = 46) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(rot);
+  ctx.font = `800 ${size}px ${fontFamily("sans")}`;
+  const w = ctx.measureText(text).width + size * 1.1;
+  const h = size * 1.6;
+  brutalShape(ctx, () => {
+    ctx.beginPath();
+    ctx.rect(-w / 2, -h / 2, w, h);
+  }, fill, 12);
+  ctx.fillStyle = INK;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, 0, 2);
+  ctx.restore();
+}
+
+function burstPath(ctx: Ctx, cx: number, cy: number, r: number, points = 12) {
+  ctx.beginPath();
+  for (let i = 0; i < points * 2; i++) {
+    const a = (i / (points * 2)) * Math.PI * 2 - Math.PI / 2;
+    const rr = i % 2 ? r * 0.72 : r;
+    ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+  }
+  ctx.closePath();
+}
+
+function paintBrutal(ctx: Ctx, bg: string, a: string, b: string, c: string) {
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, POSTER_W, POSTER_H);
+  ctx.fillStyle = "rgba(17,17,17,0.13)";
+  for (let y = 40; y < POSTER_H; y += 56) {
+    for (let x = 40; x < POSTER_W; x += 56) {
+      ctx.beginPath();
+      ctx.arc(x, y, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  brutalShape(ctx, () => {
+    ctx.beginPath();
+    ctx.arc(170, 560, 170, 0, Math.PI * 2);
+  }, a);
+  brutalShape(ctx, () => {
+    ctx.save();
+    ctx.translate(POSTER_W - 150, POSTER_H - 520);
+    ctx.rotate(0.18);
+    ctx.beginPath();
+    ctx.rect(-170, -130, 340, 260);
+    ctx.restore();
+  }, b);
+  brutalShape(ctx, () => burstPath(ctx, POSTER_W - 170, 560, 120), c);
+  brutalShape(ctx, () => {
+    ctx.beginPath();
+    ctx.moveTo(90, POSTER_H - 420);
+    ctx.lineTo(330, POSTER_H - 420);
+    ctx.lineTo(210, POSTER_H - 230);
+    ctx.closePath();
+  }, c);
+  // Bottom ink bar for the brand line
+  ctx.fillStyle = INK;
+  ctx.fillRect(0, POSTER_H - 96, POSTER_W, 96);
+}
+
+/** Soft colour blobs via radial gradients (works even where ctx.filter is unsupported). */
+function glow(ctx: Ctx, x: number, y: number, r: number, color: string) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, color);
+  g.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(x - r, y - r, r * 2, r * 2);
+}
+
+/** Cheap, portable blur: shrink a copy, then scale it back up with smoothing. */
+function blurredCopy(src: HTMLCanvasElement, factor = 24): HTMLCanvasElement {
+  const small = document.createElement("canvas");
+  small.width = Math.max(1, Math.round(src.width / factor));
+  small.height = Math.max(1, Math.round(src.height / factor));
+  const sctx = small.getContext("2d")!;
+  sctx.imageSmoothingQuality = "high";
+  sctx.drawImage(src, 0, 0, small.width, small.height);
+  return small;
+}
+
+/** Frosted-glass card behind each strip, showing a blurred view of the background. */
+function drawGlassPanels(ctx: Ctx, canvas: HTMLCanvasElement, strips: PlacedStrip[]) {
+  const frosted = blurredCopy(canvas);
+  for (const s of strips) {
+    const pad = 56;
+    const x = s.x - pad;
+    const y = s.y - pad;
+    const w = s.w + pad * 2;
+    const h = s.h + pad * 2;
+    ctx.save();
+    ctx.shadowColor = "rgba(20, 10, 60, 0.35)";
+    ctx.shadowBlur = 60;
+    ctx.shadowOffsetY = 24;
+    drawRoundedRectPath(ctx, x, y, w, h, 56);
+    ctx.fillStyle = "rgba(255,255,255,0.08)";
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    drawRoundedRectPath(ctx, x, y, w, h, 56);
+    ctx.clip();
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(frosted, 0, 0, POSTER_W, POSTER_H);
+    const sheen = ctx.createLinearGradient(x, y, x + w, y + h);
+    sheen.addColorStop(0, "rgba(255,255,255,0.34)");
+    sheen.addColorStop(0.5, "rgba(255,255,255,0.14)");
+    sheen.addColorStop(1, "rgba(255,255,255,0.22)");
+    ctx.fillStyle = sheen;
+    ctx.fillRect(x, y, w, h);
+    ctx.restore();
+
+    drawRoundedRectPath(ctx, x, y, w, h, 56);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "rgba(255,255,255,0.65)";
+    ctx.stroke();
+  }
+}
+
+function glassChip(ctx: Ctx, cx: number, cy: number, text: string, rot = 0) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(rot);
+  ctx.font = `600 38px ${fontFamily("sans")}`;
+  const w = ctx.measureText(text).width + 72;
+  const h = 76;
+  drawRoundedRectPath(ctx, -w / 2, -h / 2, w, h, h / 2);
+  ctx.fillStyle = "rgba(255,255,255,0.2)";
+  ctx.fill();
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = "rgba(255,255,255,0.7)";
+  ctx.stroke();
+  ctx.fillStyle = "#FFFFFF";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, 0, 2);
+  ctx.restore();
+}
+
+function paintGlass(ctx: Ctx, rand: Rand, from: string, to: string, blobs: [number, number, number, string][]) {
+  const g = ctx.createLinearGradient(0, 0, POSTER_W, POSTER_H);
+  g.addColorStop(0, from);
+  g.addColorStop(1, to);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, POSTER_W, POSTER_H);
+  for (const [x, y, r, c] of blobs) glow(ctx, x, y, r, c);
+  ctx.fillStyle = "rgba(255,255,255,0.5)";
+  for (let i = 0; i < 40; i++) {
+    ctx.beginPath();
+    ctx.arc(rand() * POSTER_W, rand() * POSTER_H, 1.5 + rand() * 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
 export const POSTER_THEMES: PosterThemeDef[] = [
+  {
+    id: "brutal-pop",
+    name: "Brutal Pop",
+    description: "Kuning terang, garis hitam tebal, bayangan keras",
+    swatch: "#FFE14D",
+    defaultTitle: "BESTIE MODE",
+    inkColor: INK,
+    brandColor: "#FFFFFF",
+    stripShadow: "rgba(0,0,0,0)",
+    stripStyle: "brutal",
+    title: { font: "sans", color: INK, rotation: -0.03, box: { fill: "#FF6B9A", border: INK, shadow: INK } },
+    paintUnder(ctx) {
+      paintBrutal(ctx, "#FFE14D", "#FF6B9A", "#4D7CFE", "#22C55E");
+    },
+    paintOver(ctx, _rand, strips) {
+      const a = strips[0];
+      const b = strips[strips.length - 1];
+      brutalLabel(ctx, a.x + 40, a.y + a.h + 20, "100% FUN", "#4D7CFE", -0.08);
+      brutalLabel(ctx, b.x + b.w - 40, b.y + b.h + 20, "NEW!", "#FFFFFF", 0.08, 42);
+    },
+  },
+  {
+    id: "brutal-mint",
+    name: "Brutal Mint",
+    description: "Mint segar, oranye & ungu, kotak tegas",
+    swatch: "#A7F3D0",
+    defaultTitle: "GOOD TIMES",
+    inkColor: INK,
+    brandColor: "#FFFFFF",
+    stripShadow: "rgba(0,0,0,0)",
+    stripStyle: "brutal",
+    title: { font: "sans", color: INK, rotation: 0.02, box: { fill: "#FFFFFF", border: INK, shadow: INK } },
+    paintUnder(ctx) {
+      paintBrutal(ctx, "#A7F3D0", "#FF8A3D", "#8B5CF6", "#FDE047");
+    },
+    paintOver(ctx, _rand, strips) {
+      const a = strips[0];
+      const b = strips[strips.length - 1];
+      brutalLabel(ctx, a.x + 60, a.y - 10, "★ LOL", "#FDE047", -0.1, 42);
+      brutalLabel(ctx, b.x + b.w - 50, b.y + b.h + 20, "SO REAL", "#FF8A3D", 0.07);
+    },
+  },
+  {
+    id: "glass-aurora",
+    name: "Glass Aurora",
+    description: "Kaca buram di atas gradasi ungu-pink",
+    swatch: "radial-gradient(circle at 25% 30%, #FF7EB3 0, transparent 45%), radial-gradient(circle at 75% 70%, #5EEAD4 0, transparent 45%), linear-gradient(135deg, #2B1055, #7597DE)",
+    defaultTitle: "dreamy days",
+    inkColor: "#FFFFFF",
+    stripShadow: "rgba(30, 10, 80, 0.35)",
+    stripStyle: "glass",
+    title: { font: "sans", color: "#FFFFFF", glow: "rgba(255, 170, 230, 0.8)", rotation: 0 },
+    paintUnder(ctx, rand) {
+      paintGlass(ctx, rand, "#2B1055", "#7597DE", [
+        [260, 520, 620, "rgba(255, 126, 179, 0.9)"],
+        [POSTER_W - 220, 900, 640, "rgba(94, 234, 212, 0.75)"],
+        [520, POSTER_H - 420, 720, "rgba(167, 139, 250, 0.85)"],
+        [POSTER_W - 300, POSTER_H - 200, 480, "rgba(253, 186, 116, 0.6)"],
+      ]);
+    },
+    paintOver(ctx, _rand, strips) {
+      const a = strips[0];
+      const b = strips[strips.length - 1];
+      glassChip(ctx, a.x + 120, a.y + a.h + 110, "✦ memories", -0.04);
+      glassChip(ctx, b.x + b.w - 90, b.y + b.h + 110, "♡ us", 0.04);
+    },
+  },
+  {
+    id: "glass-ocean",
+    name: "Glass Ocean",
+    description: "Kaca buram biru laut, nuansa Wynnsea",
+    swatch: "radial-gradient(circle at 30% 30%, #A7D8F2 0, transparent 45%), radial-gradient(circle at 70% 75%, #FDE68A 0, transparent 40%), linear-gradient(135deg, #0E3A5B, #3B8FC4)",
+    defaultTitle: "sea you soon",
+    inkColor: "#FFFFFF",
+    stripShadow: "rgba(5, 30, 60, 0.35)",
+    stripStyle: "glass",
+    title: { font: "sans", color: "#FFFFFF", glow: "rgba(167, 216, 242, 0.9)", rotation: 0 },
+    paintUnder(ctx, rand) {
+      paintGlass(ctx, rand, "#0E3A5B", "#3B8FC4", [
+        [300, 600, 640, "rgba(167, 216, 242, 0.85)"],
+        [POSTER_W - 260, 1000, 600, "rgba(125, 211, 252, 0.7)"],
+        [600, POSTER_H - 380, 700, "rgba(253, 230, 138, 0.55)"],
+      ]);
+    },
+    paintOver(ctx, _rand, strips) {
+      const a = strips[0];
+      const b = strips[strips.length - 1];
+      glassChip(ctx, a.x + 130, a.y + a.h + 110, "≈ salty & happy", -0.03);
+      glassChip(ctx, b.x + b.w - 110, b.y + b.h + 110, "☼ summer", 0.04);
+    },
+  },
   {
     id: "zine-blue",
     name: "Zine Biru",
@@ -1068,7 +1341,7 @@ function placeStrips(sw: number, sh: number): PlacedStrip[] {
 
 function drawTitle(ctx: Ctx, theme: PosterThemeDef, rawText: string) {
   const family = fontFamily(theme.title.font);
-  const weight = theme.title.font === "serif" ? 400 : 700;
+  const weight = theme.title.font === "serif" ? 400 : theme.title.font === "sans" ? 800 : 700;
   const { text, size } = fitSingleLine(
     ctx,
     rawText,
@@ -1084,6 +1357,19 @@ function drawTitle(ctx: Ctx, theme: PosterThemeDef, rawText: string) {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.lineJoin = "round";
+  if (theme.title.box) {
+    const b = theme.title.box;
+    const tw = ctx.measureText(text).width;
+    const bw = tw + 110;
+    const bh = size * 1.3;
+    ctx.fillStyle = b.shadow;
+    ctx.fillRect(-bw / 2 + 20, -bh / 2 + 20, bw, bh);
+    ctx.fillStyle = b.fill;
+    ctx.fillRect(-bw / 2, -bh / 2, bw, bh);
+    ctx.lineWidth = 10;
+    ctx.strokeStyle = b.border;
+    ctx.strokeRect(-bw / 2, -bh / 2, bw, bh);
+  }
   if (theme.title.outline) {
     ctx.strokeStyle = theme.title.outline;
     ctx.lineWidth = size * 0.16;
@@ -1118,15 +1404,26 @@ export async function renderPoster(
   theme.paintUnder(ctx, mulberry32(seed));
 
   const strips = placeStrips(stripA.width, stripA.height);
+  if (theme.stripStyle === "glass") drawGlassPanels(ctx, canvas, strips);
   [stripA, stripB].forEach((img, i) => {
     const s = strips[i];
     ctx.save();
     ctx.translate(s.x + s.w / 2, s.y + s.h / 2);
     ctx.rotate(s.rot);
-    ctx.shadowColor = theme.stripShadow;
-    ctx.shadowBlur = 40;
-    ctx.shadowOffsetY = 16;
-    ctx.drawImage(img, -s.w / 2, -s.h / 2, s.w, s.h);
+    if (theme.stripStyle === "brutal") {
+      // Hard offset shadow + thick ink border
+      ctx.fillStyle = "#111111";
+      ctx.fillRect(-s.w / 2 + 26, -s.h / 2 + 26, s.w, s.h);
+      ctx.drawImage(img, -s.w / 2, -s.h / 2, s.w, s.h);
+      ctx.lineWidth = 12;
+      ctx.strokeStyle = "#111111";
+      ctx.strokeRect(-s.w / 2, -s.h / 2, s.w, s.h);
+    } else {
+      ctx.shadowColor = theme.stripShadow;
+      ctx.shadowBlur = 40;
+      ctx.shadowOffsetY = 16;
+      ctx.drawImage(img, -s.w / 2, -s.h / 2, s.w, s.h);
+    }
     ctx.restore();
   });
 

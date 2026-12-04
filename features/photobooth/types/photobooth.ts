@@ -1,7 +1,10 @@
 import type { AssetCharacterId } from "../constants/asset-characters";
 import type { ChibiId } from "../lib/chibi-roster";
 
-export type BoothStage = "capture" | "customize";
+/** "home" = mode chooser; photobooth uses capture → customize; template uses templates → upload → customize. */
+export type AppMode = "home" | "photobooth" | "template";
+
+export type BoothStage = "capture" | "customize" | "templates" | "upload";
 
 export type TimerOption = 0 | 3 | 5;
 
@@ -204,8 +207,12 @@ export interface StripCustomization {
   posterThemeId: PosterThemeId;
   /** Frame for the right-hand strip on the poster; null = same as `frameId`. */
   secondFrameId: FrameId | null;
-  /** Big headline lettering on the poster. */
+  /** Big headline lettering on the poster (song title on "now playing" posters). */
   posterTitle: string;
+  /** Artist line on "now playing" posters. */
+  posterArtist: string;
+  /** Which photo is the big album cover on "now playing" posters. */
+  posterCoverIndex: number;
   collageThemeId: CollageThemeId;
   collageLayoutId: CollageLayoutId;
   collagePhotoStyle: CollagePhotoStyle;
@@ -296,6 +303,12 @@ export type CollageBgOverride =
 export type CollageDecorLevel = "full" | "minimal" | "none";
 
 export type PosterThemeId =
+  | "now-playing"
+  | "now-playing-rose"
+  | "brutal-pop"
+  | "brutal-mint"
+  | "glass-aurora"
+  | "glass-ocean"
   | "zine-blue"
   | "love-pink"
   | "newspaper"

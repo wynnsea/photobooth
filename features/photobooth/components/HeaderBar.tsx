@@ -6,11 +6,15 @@ import {
   VolumeOffIcon,
   VolumeOnIcon,
 } from "@/components/ui/icons";
-import type { BoothStage } from "../types/photobooth";
+import type { AppMode, BoothStage } from "../types/photobooth";
 
 interface HeaderBarProps {
+  mode: AppMode;
   stage: BoothStage;
+  onHome: () => void;
   canCustomize: boolean;
+  /** Template mode: a template has been picked. */
+  canUpload?: boolean;
   soundEnabled: boolean;
   savedCount: number;
   onChangeStage: (stage: BoothStage) => void;
@@ -19,14 +23,26 @@ interface HeaderBarProps {
   onOpenHelp: () => void;
 }
 
-const STEPS: { id: BoothStage; label: string; short: string }[] = [
-  { id: "capture", label: "Ambil foto", short: "Foto" },
-  { id: "customize", label: "Pilih frame & download", short: "Frame" },
-];
+type Step = { id: BoothStage; label: string; short: string };
+
+const STEPS: Record<Exclude<AppMode, "home">, Step[]> = {
+  photobooth: [
+    { id: "capture", label: "Ambil foto", short: "Foto" },
+    { id: "customize", label: "Pilih frame & download", short: "Frame" },
+  ],
+  template: [
+    { id: "templates", label: "Pilih template", short: "Template" },
+    { id: "upload", label: "Upload foto", short: "Upload" },
+    { id: "customize", label: "Edit & download", short: "Edit" },
+  ],
+};
 
 export function HeaderBar({
+  mode,
   stage,
+  onHome,
   canCustomize,
+  canUpload = true,
   soundEnabled,
   savedCount,
   onChangeStage,
@@ -38,15 +54,22 @@ export function HeaderBar({
     <header className="relative z-30 shrink-0">
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-1.5 px-3 sm:h-16 sm:gap-3 sm:px-6">
         {/* Brand */}
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <button
+          type="button"
+          onClick={onHome}
+          aria-label="Kembali ke menu awal"
+          title="Menu awal"
+          className="flex shrink-0 items-center gap-2 rounded-xl sm:gap-3"
+        >
           <WynnseaLogo className="h-8 w-auto text-ink sm:h-10" />
-        </div>
+        </button>
 
         {/* Step indicator */}
+        {mode !== "home" && (
         <nav aria-label="Langkah" className="glass-card hidden min-w-0 items-center gap-1 rounded-full p-1 sm:flex">
-          {STEPS.map((step, idx) => {
+          {STEPS[mode].map((step, idx) => {
             const active = stage === step.id;
-            const disabled = step.id === "customize" && !canCustomize;
+            const disabled = (step.id === "customize" && !canCustomize) || (step.id === "upload" && !canUpload);
             return (
               <button
                 key={step.id}
@@ -76,6 +99,7 @@ export function HeaderBar({
             );
           })}
         </nav>
+        )}
 
         {/* Right controls */}
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
@@ -83,12 +107,12 @@ export function HeaderBar({
             type="button"
             onClick={onOpenHelp}
             aria-label="Cara pakai"
-            className="glass-card flex h-9 w-9 items-center justify-center gap-1.5 rounded-full px-0 text-sm font-semibold text-ink transition hover:text-sea-400 sm:h-10 sm:w-10 lg:w-auto lg:px-3"
+            title="Cara pakai"
+            className="glass-card flex h-9 w-9 items-center justify-center rounded-full text-sm font-semibold text-ink transition hover:text-sea-400 sm:h-10 sm:w-10"
           >
             <span className="flex h-5 w-5 items-center justify-center rounded-full bg-sea-500 text-[11px] font-bold text-white">
               ?
             </span>
-            <span className="hidden lg:inline">Cara pakai</span>
           </button>
 
           <button
@@ -108,10 +132,11 @@ export function HeaderBar({
           <button
             type="button"
             onClick={onOpenGallery}
+            aria-label={`Draft tersimpan (${savedCount})`}
+            title="Draft tersimpan"
             className="glass-card flex h-9 items-center gap-1.5 rounded-full pl-2.5 pr-1 text-xs font-semibold text-ink transition hover:text-sea-400 sm:h-10 sm:gap-2 sm:pl-3 sm:pr-1.5 sm:text-sm"
           >
             <GalleryIcon className="h-4 w-4" />
-            <span className="hidden sm:inline">Draft</span>
             <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-sea-100 px-1.5 text-xs font-bold text-ink sm:h-7 sm:min-w-7 sm:px-2">
               {savedCount}
             </span>
