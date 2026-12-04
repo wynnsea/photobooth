@@ -2,7 +2,9 @@
 
 import { WynnseaLogo } from "@/components/ui/wynnsea-logo";
 import {
+  CameraIcon,
   GalleryIcon,
+  SparklesIcon,
   VolumeOffIcon,
   VolumeOnIcon,
 } from "@/components/ui/icons";
@@ -53,7 +55,8 @@ export function HeaderBar({
   return (
     <header className="relative z-30 shrink-0">
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-1.5 px-3 sm:h-16 sm:gap-3 sm:px-6">
-        {/* Brand */}
+        {/* Brand + current mode */}
+        <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
         <button
           type="button"
           onClick={onHome}
@@ -63,6 +66,19 @@ export function HeaderBar({
         >
           <WynnseaLogo className="h-8 w-auto text-ink sm:h-10" />
         </button>
+        {mode !== "home" && (
+          <span
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold sm:px-2.5 sm:text-xs ${
+              mode === "template"
+                ? "bg-gradient-to-r from-sea-400 to-sea-500 text-white shadow-md shadow-sea-500/25"
+                : "bg-white/80 text-ink ring-1 ring-sea-200"
+            }`}
+          >
+            {mode === "template" ? <SparklesIcon className="h-3.5 w-3.5" /> : <CameraIcon className="h-3.5 w-3.5" />}
+            {mode === "template" ? "Template" : "Photobooth"}
+          </span>
+        )}
+        </div>
 
         {/* Step indicator */}
         {mode !== "home" && (
@@ -120,7 +136,9 @@ export function HeaderBar({
             onClick={onToggleSound}
             title={soundEnabled ? "Matikan suara jepret" : "Nyalakan suara jepret"}
             aria-label={soundEnabled ? "Matikan suara jepret" : "Nyalakan suara jepret"}
-            className="glass-card hidden h-10 w-10 items-center justify-center rounded-full text-ink-soft transition hover:text-ink sm:flex"
+            className={`glass-card hidden h-10 w-10 items-center justify-center rounded-full text-ink-soft transition hover:text-ink ${
+              mode === "photobooth" ? "sm:flex" : ""
+            }`}
           >
             {soundEnabled ? (
               <VolumeOnIcon className="h-4 w-4" />

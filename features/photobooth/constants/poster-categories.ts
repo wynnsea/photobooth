@@ -1,6 +1,6 @@
 import type { PosterThemeId } from "../types/photobooth";
 
-export type PosterCategory = "modern" | "brutalism" | "glass" | "scrapbook" | "retro" | "cute";
+export type PosterCategory = "phone" | "modern" | "brutalism" | "glass" | "scrapbook" | "retro" | "cute";
 
 export const POSTER_CATEGORIES: { id: PosterCategory | "all"; label: string }[] = [
   { id: "all", label: "Semua" },
@@ -15,6 +15,19 @@ export const POSTER_CATEGORIES: { id: PosterCategory | "all"; label: string }[] 
 export const POSTER_CATEGORY: Record<PosterThemeId, PosterCategory> = {
   "now-playing": "modern",
   "now-playing-rose": "modern",
+  "phone-album": "phone",
+  "phone-calendar": "phone",
+  "phone-camera": "phone",
+  "phone-notes": "phone",
+  "phone-instagram": "phone",
+  "gingham-red": "scrapbook",
+  "gingham-blue": "scrapbook",
+  "recap-pop": "modern",
+  "recap-night": "modern",
+  "cute-pink": "cute",
+  "cute-bear": "cute",
+  "cute-frog": "cute",
+  "cute-night": "cute",
   "brutal-pop": "brutalism",
   "brutal-mint": "brutalism",
   "glass-aurora": "glass",

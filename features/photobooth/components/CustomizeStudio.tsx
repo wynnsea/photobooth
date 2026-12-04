@@ -42,12 +42,8 @@ import {
 import { downloadCanvasAsPng } from "../lib/canvas-renderer";
 import { getDecorItems, getDecorKey } from "../lib/decor-renderer";
 import { POSTER_THEMES, getPosterTheme } from "../lib/poster-renderer";
-import {
-  MUSIC_DEFAULT_ARTIST,
-  MUSIC_DEFAULT_TITLE,
-  MUSIC_POSTER_THEMES,
-  isMusicPosterTheme,
-} from "../constants/music-poster";
+import { MUSIC_POSTER_THEMES } from "../constants/music-poster";
+import { getPosterTextConfig, isPhotoPosterTheme } from "../constants/story-poster";
 import { POSTER_CATEGORIES, POSTER_CATEGORY, type PosterCategory } from "../constants/poster-categories";
 import type {
   CapturedShot,
@@ -226,10 +222,11 @@ export function CustomizeStudio({
 
   const isPoster = customization.outputMode === "poster";
   const isCollage = customization.outputMode === "collage";
-  const isMusicPoster = isPoster && isMusicPosterTheme(customization.posterThemeId);
+  // Posters drawn from the raw photos (music player, phone UI, recap…) have no strips → no frames.
+  const isPhotoPoster = isPoster && isPhotoPosterTheme(customization.posterThemeId);
   const tabs = TABS.filter((tab) => {
     if (isCollage) return tab.id !== "frame";
-    if (isPoster) return isMusicPoster ? tab.id !== "frame" : true;
+    if (isPoster) return isPhotoPoster ? tab.id !== "frame" : true;
     return tab.id !== "poster";
   });
   const currentTab: InspectorTab = tabs.some((tab) => tab.id === activeTab)
@@ -1794,7 +1791,7 @@ export function CustomizeStudio({
                   onUpdate={onUpdateCustomization}
                 />
               )}
-              {!isCollage && (
+              {!isCollage && !isPhotoPoster && (
                 <>
                   <div>
                     <FieldLabel>Hiasan kecil di sela foto</FieldLabel>
@@ -1861,6 +1858,7 @@ export function CustomizeStudio({
                 </div>
               </div>
 
+              {!isPhotoPoster && (
               <div className="space-y-3 border-t border-sea-100 pt-4">
                 <ToggleRow
                   label="Sudut foto membulat"
@@ -1870,6 +1868,7 @@ export function CustomizeStudio({
                   }
                 />
               </div>
+              )}
             </div>
           )}
           </div>
@@ -1914,7 +1913,7 @@ function SecondaryButton({
 const TEXT_INPUT_CLS =
   "w-full rounded-2xl border border-sea-100 bg-white px-4 py-3 text-sm text-ink placeholder:text-ink-faint focus:border-sea-400 focus:outline-none focus:ring-4 focus:ring-sea-100";
 
-/** Poster title (or song title + artist + cover photo for "now playing" posters). */
+/** Poster text: title, plus a second line and a "main photo" picker on photo-based posters. */
 function PosterTextFields({
   idPrefix,
   shots,
@@ -1926,62 +1925,60 @@ function PosterTextFields({
   customization: StripCustomization;
   onUpdate: (patch: Partial<StripCustomization>) => void;
 }) {
-  const music = isMusicPosterTheme(customization.posterThemeId);
+  const cfg = getPosterTextConfig(customization.posterThemeId, customization.dateText);
   const photos = shots.filter((s): s is CapturedShot => !!s);
   const coverIdx = Math.min(customization.posterCoverIndex, Math.max(0, photos.length - 1));
   return (
     <div className="space-y-4">
       <div>
-        <FieldLabel htmlFor={`${idPrefix}-title`}>{music ? "Judul lagu" : "Judul poster"}</FieldLabel>
+        <FieldLabel htmlFor={`${idPrefix}-title`}>{cfg?.titleLabel ?? "Judul poster"}</FieldLabel>
         <input
           id={`${idPrefix}-title`}
           type="text"
-          maxLength={music ? 32 : 24}
+          maxLength={cfg?.titleMax ?? 24}
           value={customization.posterTitle}
           onChange={(e) => onUpdate({ posterTitle: e.target.value })}
-          placeholder={music ? MUSIC_DEFAULT_TITLE : getPosterTheme(customization.posterThemeId).defaultTitle}
+          placeholder={cfg?.titleDefault ?? getPosterTheme(customization.posterThemeId).defaultTitle}
           className={TEXT_INPUT_CLS}
         />
       </div>
-      {music && (
-        <>
-          <div>
-            <FieldLabel htmlFor={`${idPrefix}-artist`}>Nama artis</FieldLabel>
-            <input
-              id={`${idPrefix}-artist`}
-              type="text"
-              maxLength={40}
-              value={customization.posterArtist}
-              onChange={(e) => onUpdate({ posterArtist: e.target.value })}
-              placeholder={MUSIC_DEFAULT_ARTIST}
-              className={TEXT_INPUT_CLS}
-            />
+      {cfg?.subtitleLabel && (
+        <div>
+          <FieldLabel htmlFor={`${idPrefix}-artist`}>{cfg.subtitleLabel}</FieldLabel>
+          <input
+            id={`${idPrefix}-artist`}
+            type="text"
+            maxLength={40}
+            value={customization.posterArtist}
+            onChange={(e) => onUpdate({ posterArtist: e.target.value })}
+            placeholder={cfg.subtitleDefault}
+            className={TEXT_INPUT_CLS}
+          />
+        </div>
+      )}
+      {cfg?.coverLabel && photos.length > 1 && (
+        <div>
+          <FieldLabel>{cfg.coverLabel}</FieldLabel>
+          <div className="flex flex-wrap gap-2">
+            {photos.map((shot, idx) => (
+              <button
+                key={shot.id}
+                type="button"
+                aria-label={`Jadikan foto ${idx + 1} ${cfg.coverLabel?.toLowerCase()}`}
+                aria-pressed={coverIdx === idx}
+                onClick={() => onUpdate({ posterCoverIndex: idx })}
+                className={`relative h-14 w-14 overflow-hidden rounded-xl transition ${
+                  coverIdx === idx ? "ring-[3px] ring-sea-500" : "ring-1 ring-sea-100 hover:ring-sea-300"
+                }`}
+              >
+                <img src={shot.dataUrl} alt="" className="h-full w-full object-cover" />
+                <span className="absolute bottom-0.5 right-0.5 rounded-full bg-slate-900/70 px-1 text-[9px] font-bold text-white">
+                  {idx + 1}
+                </span>
+              </button>
+            ))}
           </div>
-          {photos.length > 1 && (
-            <div>
-              <FieldLabel>Foto sampul (yang di tengah)</FieldLabel>
-              <div className="flex flex-wrap gap-2">
-                {photos.map((shot, idx) => (
-                  <button
-                    key={shot.id}
-                    type="button"
-                    aria-label={`Jadikan foto ${idx + 1} sampul`}
-                    aria-pressed={coverIdx === idx}
-                    onClick={() => onUpdate({ posterCoverIndex: idx })}
-                    className={`relative h-14 w-14 overflow-hidden rounded-xl transition ${
-                      coverIdx === idx ? "ring-[3px] ring-sea-500" : "ring-1 ring-sea-100 hover:ring-sea-300"
-                    }`}
-                  >
-                    <img src={shot.dataUrl} alt="" className="h-full w-full object-cover" />
-                    <span className="absolute bottom-0.5 right-0.5 rounded-full bg-slate-900/70 px-1 text-[9px] font-bold text-white">
-                      {idx + 1}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </>
+        </div>
       )}
     </div>
   );

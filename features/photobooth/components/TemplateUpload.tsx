@@ -2,11 +2,12 @@
 
 import { useRef } from "react";
 import { ArrowLeftIcon, ArrowRightIcon, PlusIcon, UploadIcon, XIcon } from "@/components/ui/icons";
+import { templateThumb, type TemplateDef } from "../lib/template-catalog";
 import type { CapturedShot } from "../types/photobooth";
+import { StoryMiniArt } from "./StoryMiniArt";
 
 interface TemplateUploadProps {
-  templateName: string;
-  swatch: string;
+  template: TemplateDef;
   shots: (CapturedShot | null)[];
   onUploadFiles: (files: FileList, startSlotIndex?: number) => void;
   onClearSlot: (index: number) => void;
@@ -16,8 +17,7 @@ interface TemplateUploadProps {
 
 /** Template mode, step 2: drop the photos in (all at once, or slot by slot). */
 export function TemplateUpload({
-  templateName,
-  swatch,
+  template,
   shots,
   onUploadFiles,
   onClearSlot,
@@ -31,27 +31,45 @@ export function TemplateUpload({
   const total = shots.length;
 
   return (
-    <div className="glass-card mx-auto flex w-full max-w-3xl flex-col gap-4 rounded-[28px] p-4 sm:rounded-[32px] sm:p-6">
+    <div className="glass-card mx-auto grid w-full max-w-4xl gap-6 rounded-[28px] p-5 sm:grid-cols-[14rem_1fr] sm:gap-10 sm:rounded-[32px] sm:p-10">
+      {/* Big preview of the chosen design (tablet/desktop) */}
+      <div className="hidden sm:block">
+        <span
+          className="relative block aspect-[3/4] overflow-hidden rounded-3xl shadow-xl shadow-sea-500/20 ring-4 ring-white"
+          style={{ background: template.swatch }}
+        >
+          <TemplatePreview template={template} />
+        </span>
+        <p className="mt-3 text-center text-xs text-ink-soft">{template.description}</p>
+      </div>
+
+      <div className="flex min-w-0 flex-col gap-5 sm:gap-6">
       <div className="flex items-center gap-3">
-        <span className="h-14 w-11 shrink-0 rounded-lg shadow-md ring-2 ring-white" style={{ background: swatch }} />
+        <span
+          className="relative h-16 w-12 shrink-0 overflow-hidden rounded-xl shadow-md ring-2 ring-white sm:hidden"
+          style={{ background: template.swatch }}
+        >
+          <TemplatePreview template={template} />
+        </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-semibold uppercase tracking-widest text-ink-soft">Template</p>
-          <h1 className="truncate font-display text-xl text-ink sm:text-2xl">{templateName}</h1>
+          <p className="text-[11px] font-semibold uppercase tracking-widest text-sea-500">Upload foto</p>
+          <h1 className="line-clamp-2 font-display text-xl leading-tight text-ink sm:text-3xl">{template.name}</h1>
         </div>
         <button
           type="button"
           onClick={onChangeTemplate}
+          aria-label="Ganti template"
           className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-sea-100 bg-white px-3 py-1.5 text-xs font-semibold text-ink transition hover:border-sea-300 sm:text-sm"
         >
           <ArrowLeftIcon className="h-4 w-4" />
-          Ganti
+          <span className="hidden min-[360px]:inline">Ganti</span>
         </button>
       </div>
 
       <button
         type="button"
         onClick={() => bulkRef.current?.click()}
-        className="flex flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-sea-300 bg-sea-50/70 px-4 py-6 text-center transition hover:border-sea-500 hover:bg-sea-50"
+        className="flex flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-sea-300 bg-sea-50/70 px-5 py-8 text-center sm:py-10 transition hover:border-sea-500 hover:bg-sea-50"
       >
         <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-sea-500 text-white shadow-md shadow-sea-500/25">
           <UploadIcon className="h-6 w-6" />
@@ -60,7 +78,7 @@ export function TemplateUpload({
         <span className="text-xs text-ink-soft">Bisa pilih beberapa sekaligus. Fotomu tidak dikirim ke mana pun.</span>
       </button>
 
-      <div className={`grid gap-2.5 ${total <= 4 ? "grid-cols-4 sm:mx-auto sm:w-full sm:max-w-xl" : "grid-cols-3 sm:grid-cols-6"}`}>
+      <div className={`grid gap-3 ${total === 1 ? "mx-auto w-36 grid-cols-1" : total <= 4 ? "grid-cols-4" : "grid-cols-3 sm:grid-cols-6"}`}>
         {shots.map((shot, idx) => (
           <div key={shot?.id ?? `empty-${idx}`} className="relative aspect-[3/4]">
             <button
@@ -107,6 +125,7 @@ export function TemplateUpload({
         Lanjut edit ({filled}/{total})
         <ArrowRightIcon className="h-5 w-5" />
       </button>
+      </div>
 
       <input
         ref={bulkRef}
@@ -130,5 +149,23 @@ export function TemplateUpload({
         }}
       />
     </div>
+  );
+}
+
+function TemplatePreview({ template }: { template: TemplateDef }) {
+  return (
+    <>
+      <StoryMiniArt look={template.look} ink={template.ink} />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={templateThumb(template)}
+        alt=""
+        decoding="async"
+        className="absolute inset-0 h-full w-full object-cover"
+        onError={(e) => {
+          e.currentTarget.style.display = "none";
+        }}
+      />
+    </>
   );
 }

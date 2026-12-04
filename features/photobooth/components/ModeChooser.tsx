@@ -1,6 +1,10 @@
 "use client";
 
 import { ArrowRightIcon, CameraIcon, SparklesIcon, UploadIcon } from "@/components/ui/icons";
+import { TEMPLATES, templateThumb } from "../lib/template-catalog";
+import { StoryMiniArt } from "./StoryMiniArt";
+
+const PREVIEW_IDS = ["poster:phone-album", "poster:cute-pink", "poster:recap-pop"];
 
 interface ModeChooserProps {
   onPick: (mode: "photobooth" | "template") => void;
@@ -39,24 +43,40 @@ export function ModeChooser({ onPick }: ModeChooserProps) {
         />
         <ModeCard
           title="Template"
-          body="Upload fotomu, pilih template siap pakai: poster musik, aesthetic, lucu, kartun."
+          body="Pilih desain siap pakai (UI HP, recap, scrapbook, kartun imut), lalu upload fotomu."
           icon={<UploadIcon className="h-6 w-6" />}
           badge="BARU"
           onClick={() => onPick("template")}
+          tone="template"
           art={
-            <div className="flex h-full items-center justify-center gap-2">
-              <div className="h-32 w-20 -rotate-6 rounded-xl bg-[radial-gradient(circle_at_50%_30%,#2A5BA8,#0B1A33_60%)] p-1.5 shadow-lg">
-                <span className="block h-12 rounded-md bg-white/85" />
-                <span className="mt-1.5 block h-1 w-10 rounded bg-white/80" />
-                <span className="mt-1 block h-1 w-6 rounded bg-white/50" />
-              </div>
-              <div className="h-32 w-20 rotate-3 rounded-xl border-2 border-black bg-[#FFE14D] p-1.5 shadow-[4px_4px_0_#111]">
-                <span className="block h-10 border-2 border-black bg-white" />
-                <span className="mt-1.5 block h-10 border-2 border-black bg-white" />
-              </div>
-              <div className="h-32 w-20 rotate-[-2deg] rounded-xl bg-[linear-gradient(135deg,#2B1055,#7597DE)] p-1.5 shadow-lg">
-                <span className="block h-24 rounded-lg bg-white/30 ring-1 ring-white/60" />
-              </div>
+            <div className="flex h-full items-center justify-center">
+              {PREVIEW_IDS.map((id, i) => {
+                const t = TEMPLATES.find((x) => x.id === id);
+                if (!t) return null;
+                return (
+                  <span
+                    key={id}
+                    className="relative -mx-2 block aspect-[3/4] w-[5.5rem] overflow-hidden rounded-xl shadow-lg ring-2 ring-white sm:w-24"
+                    style={{
+                      background: t.swatch,
+                      transform: `rotate(${(i - 1) * 8}deg) translateY(${i === 1 ? -6 : 4}px)`,
+                      zIndex: i === 1 ? 2 : 1,
+                    }}
+                  >
+                    <StoryMiniArt look={t.look} ink={t.ink} />
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={templateThumb(t)}
+                      alt=""
+                      decoding="async"
+                      className="absolute inset-0 h-full w-full object-cover"
+                      onError={(e) => {
+                        e.currentTarget.style.display = "none";
+                      }}
+                    />
+                  </span>
+                );
+              })}
             </div>
           }
         />
@@ -71,6 +91,7 @@ function ModeCard({
   icon,
   art,
   badge,
+  tone = "sea",
   onClick,
 }: {
   title: string;
@@ -78,6 +99,8 @@ function ModeCard({
   icon: React.ReactNode;
   art: React.ReactNode;
   badge?: string;
+  /** Template card previews the warm Template-mode palette. */
+  tone?: "sea" | "template";
   onClick: () => void;
 }) {
   return (
@@ -86,16 +109,30 @@ function ModeCard({
       onClick={onClick}
       className="glass-card group flex flex-col overflow-hidden rounded-[28px] text-left transition hover:-translate-y-1 hover:shadow-xl hover:shadow-sea-500/15 active:scale-[0.99]"
     >
-      <div className="relative h-40 bg-gradient-to-br from-sea-50 via-white to-sea-200/70 sm:h-48">
+      <div
+        className={`relative h-40 overflow-hidden sm:h-48 ${
+          tone === "template"
+            ? "bg-gradient-to-br from-[#FFE3D6] via-[#FDEAE9] to-[#F6A9BD]"
+            : "bg-gradient-to-br from-sea-50 via-white to-sea-200/70"
+        }`}
+      >
         {art}
         {badge && (
-          <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-sea-500 px-2 py-0.5 text-[10px] font-bold text-white">
+          <span
+            className={`absolute left-3 top-3 z-10 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold text-white ${
+              tone === "template" ? "bg-[#A8325F]" : "bg-sea-500"
+            }`}
+          >
             <SparklesIcon className="h-3 w-3" /> {badge}
           </span>
         )}
       </div>
       <div className="flex items-center gap-3 p-4 sm:p-5">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-sea-500 text-white shadow-md shadow-sea-500/25">
+        <span
+          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white shadow-md ${
+            tone === "template" ? "bg-gradient-to-br from-[#E0628F] to-[#A8325F] shadow-[#A8325F]/25" : "bg-sea-500 shadow-sea-500/25"
+          }`}
+        >
           {icon}
         </span>
         <span className="min-w-0 flex-1">

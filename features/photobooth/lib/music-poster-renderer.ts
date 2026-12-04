@@ -1,11 +1,11 @@
-import { FILTER_MAP } from "../constants/filters";
 import {
   MUSIC_DEFAULT_ARTIST,
   MUSIC_DEFAULT_TITLE,
   type MusicPosterThemeId,
 } from "../constants/music-poster";
 import type { CapturedShot, StripCustomization } from "../types/photobooth";
-import { drawImageCover, drawRoundedRectPath, fitSingleLine, loadImage } from "./canvas-renderer";
+import { drawRoundedRectPath, fitSingleLine, loadImage } from "./canvas-renderer";
+import { drawPhoto, sans, type Ctx, type Photo } from "./poster-kit";
 
 /**
  * "Now playing" poster: a dark music-player screen where the photos are album
@@ -14,8 +14,6 @@ import { drawImageCover, drawRoundedRectPath, fitSingleLine, loadImage } from ".
 
 export const MUSIC_W = 1080;
 export const MUSIC_H = 1920;
-
-type Ctx = CanvasRenderingContext2D;
 
 interface Palette {
   bgTop: string;
@@ -52,46 +50,6 @@ const PALETTES: Record<MusicPosterThemeId, Palette> = {
 };
 
 const SIDE_TITLES = ["Golden Hour", "Kita Berdua", "Happy Days", "Bestie Forever"];
-
-function sans(weight: number, size: number): string {
-  const v =
-    typeof document !== "undefined"
-      ? getComputedStyle(document.documentElement).getPropertyValue("--font-inter-tight").trim()
-      : "";
-  return `${weight} ${size}px ${v ? `${v}, ` : ""}system-ui, sans-serif`;
-}
-
-type Photo = { img: HTMLImageElement; id: string } | null;
-
-function drawPhoto(
-  ctx: Ctx,
-  photo: Photo,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number,
-  customization: Pick<StripCustomization, "filterId" | "photoCrops">,
-) {
-  ctx.save();
-  drawRoundedRectPath(ctx, x, y, w, h, r);
-  ctx.clip();
-  if (photo) {
-    const filter = FILTER_MAP[customization.filterId];
-    ctx.filter = filter?.cssFilter ?? "none";
-    drawImageCover(ctx, photo.img, x, y, w, h, customization.photoCrops?.[photo.id]);
-    ctx.filter = "none";
-    if (filter?.overlayColor) {
-      ctx.globalCompositeOperation = filter.overlayBlend ?? "soft-light";
-      ctx.fillStyle = filter.overlayColor;
-      ctx.fillRect(x, y, w, h);
-    }
-  } else {
-    ctx.fillStyle = "#1B2436";
-    ctx.fillRect(x, y, w, h);
-  }
-  ctx.restore();
-}
 
 /** Small round badge with sound bars: our own "music app" mark. */
 function drawMark(ctx: Ctx, cx: number, cy: number, r: number, fg: string, bg: string) {

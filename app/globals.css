@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
-/* Palet WYNNSEA (nuansa laut) — sama dengan portfolio ai-portfolio */
-@theme inline {
+/* Palet WYNNSEA (nuansa laut) — sama dengan portfolio ai-portfolio.
+   Not inline: utilities read var(--color-…), so Template mode can swap the palette below. */
+@theme {
   --color-background: #f5fafd;
   --color-foreground: #2a5677;
 
@@ -15,7 +16,9 @@
   --color-sea-400: #5f9cc0;
   --color-sea-500: #2a5677; /* primary */
   --color-sea-600: #1f4560;
+}
 
+@theme inline {
   --font-sans: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-young-serif), ui-serif, Georgia, serif;
   --font-jp: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", "Noto Serif CJK JP", serif;
@@ -52,6 +55,43 @@ body {
     radial-gradient(60rem 40rem at -10% -10%, rgba(167, 216, 242, 0.55), transparent 60%),
     radial-gradient(50rem 36rem at 110% 0%, rgba(214, 232, 242, 0.9), transparent 60%),
     radial-gradient(44rem 30rem at 50% 115%, rgba(167, 216, 242, 0.4), transparent 60%);
+}
+
+/* ── Template mode: its own warm "craft studio" look (berry + peach) ── */
+html[data-mode="template"] {
+  --color-background: #fff6f4;
+  --color-foreground: #5a2340;
+  --color-ink: #5a2340;
+  --color-ink-soft: #85506a;
+  --color-ink-faint: #c79ab0;
+  --color-sea-50: #fff6f4;
+  --color-sea-100: #fdeae9;
+  --color-sea-200: #f8d3d9;
+  --color-sea-300: #f6a9bd;
+  --color-sea-400: #e0628f;
+  --color-sea-500: #a8325f;
+  --color-sea-600: #872649;
+}
+
+html[data-mode="template"] .booth-backdrop {
+  background-color: #fff6f4;
+  background-image:
+    radial-gradient(circle, rgb(168 50 95 / 0.09) 1.5px, transparent 1.6px),
+    radial-gradient(56rem 38rem at -10% -10%, rgba(255, 196, 170, 0.6), transparent 60%),
+    radial-gradient(48rem 34rem at 110% 5%, rgba(246, 169, 189, 0.5), transparent 60%),
+    radial-gradient(44rem 30rem at 50% 115%, rgba(203, 182, 255, 0.45), transparent 60%);
+  background-size: 22px 22px, auto, auto, auto;
+}
+
+html[data-mode="template"] .booth-waves {
+  display: none;
+}
+
+html[data-mode="template"] .glass-card {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    0 1px 2px rgb(90 35 64 / 0.05),
+    0 18px 40px -24px rgb(90 35 64 / 0.38);
 }
 
 /* Ombak di dasar layar (motif WYNNSEA) */
