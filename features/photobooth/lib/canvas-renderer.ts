@@ -703,7 +703,7 @@ export async function renderPhotoStrip(
   if (scale >= 0.5) {
     ctx.globalAlpha = 0.58;
     ctx.font = `500 11px ${family}`;
-    ctx.fillText("photobooth by wynnsea", centerX, layout.canvasHeight - 16);
+    ctx.fillText("photobooth.wynnsea.my.id", centerX, layout.canvasHeight - 16);
   }
 
   ctx.restore();

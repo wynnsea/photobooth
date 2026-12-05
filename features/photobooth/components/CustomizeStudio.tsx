@@ -42,8 +42,7 @@ import {
 import { downloadCanvasAsPng } from "../lib/canvas-renderer";
 import { getDecorItems, getDecorKey } from "../lib/decor-renderer";
 import { POSTER_THEMES, getPosterTheme } from "../lib/poster-renderer";
-import { MUSIC_POSTER_THEMES } from "../constants/music-poster";
-import { getPosterTextConfig, isPhotoPosterTheme } from "../constants/story-poster";
+import { MUSIC_POSTER_THEMES, getPosterTextConfig, isMusicPosterTheme } from "../constants/music-poster";
 import { POSTER_CATEGORIES, POSTER_CATEGORY, type PosterCategory } from "../constants/poster-categories";
 import type {
   CapturedShot,
@@ -137,8 +136,6 @@ function getDefaultThemeSnapshot(themeId: CollageThemeId): CollageThemeSnapshot 
 }
 
 interface CustomizeStudioProps {
-  /** Label of the back button ("Kamera" in photobooth mode, "Foto" in template mode). */
-  backLabel?: string;
   shots: (CapturedShot | null)[];
   previewUrl: string | null;
   isRendering: boolean;
@@ -177,7 +174,6 @@ export function CustomizeStudio({
   onSaveToGallery,
   onBackToCamera,
   onUploadFiles,
-  backLabel = "Kamera",
 }: CustomizeStudioProps) {
   const extraUploadRef = useRef<HTMLInputElement | null>(null);
   const [downloadModalOpen, setDownloadModalOpen] = useState(false);
@@ -222,8 +218,8 @@ export function CustomizeStudio({
 
   const isPoster = customization.outputMode === "poster";
   const isCollage = customization.outputMode === "collage";
-  // Posters drawn from the raw photos (music player, phone UI, recap…) have no strips → no frames.
-  const isPhotoPoster = isPoster && isPhotoPosterTheme(customization.posterThemeId);
+  // Music posters are drawn from the raw photos, not from strips → no frames.
+  const isPhotoPoster = isPoster && isMusicPosterTheme(customization.posterThemeId);
   const tabs = TABS.filter((tab) => {
     if (isCollage) return tab.id !== "frame";
     if (isPoster) return isPhotoPoster ? tab.id !== "frame" : true;
@@ -448,7 +444,7 @@ export function CustomizeStudio({
               className="inline-flex items-center gap-1.5 rounded-full border border-sea-100 bg-white px-2.5 py-1.5 text-xs font-semibold text-ink transition hover:border-sea-300 sm:px-3.5 sm:text-sm"
             >
               <ArrowLeftIcon className="h-4 w-4" />
-              <span className="hidden min-[360px]:inline">{backLabel}</span>
+              <span className="hidden min-[360px]:inline">Kamera</span>
             </button>
             <button
               type="button"
@@ -1913,7 +1909,7 @@ function SecondaryButton({
 const TEXT_INPUT_CLS =
   "w-full rounded-2xl border border-sea-100 bg-white px-4 py-3 text-sm text-ink placeholder:text-ink-faint focus:border-sea-400 focus:outline-none focus:ring-4 focus:ring-sea-100";
 
-/** Poster text: title, plus a second line and a "main photo" picker on photo-based posters. */
+/** Poster text: title, plus a second line and a "main photo" picker on the music posters. */
 function PosterTextFields({
   idPrefix,
   shots,
@@ -1925,7 +1921,7 @@ function PosterTextFields({
   customization: StripCustomization;
   onUpdate: (patch: Partial<StripCustomization>) => void;
 }) {
-  const cfg = getPosterTextConfig(customization.posterThemeId, customization.dateText);
+  const cfg = getPosterTextConfig(customization.posterThemeId);
   const photos = shots.filter((s): s is CapturedShot => !!s);
   const coverIdx = Math.min(customization.posterCoverIndex, Math.max(0, photos.length - 1));
   return (

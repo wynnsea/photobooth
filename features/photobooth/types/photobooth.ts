@@ -1,10 +1,8 @@
 import type { AssetCharacterId } from "../constants/asset-characters";
 import type { ChibiId } from "../lib/chibi-roster";
 
-/** "home" = mode chooser; photobooth uses capture → customize; template uses templates → upload → customize. */
-export type AppMode = "home" | "photobooth" | "template";
-
-export type BoothStage = "capture" | "customize" | "templates" | "upload";
+/** Take the photos, then decorate & download them. */
+export type BoothStage = "capture" | "customize";
 
 export type TimerOption = 0 | 3 | 5;
 
@@ -305,19 +303,6 @@ export type CollageDecorLevel = "full" | "minimal" | "none";
 export type PosterThemeId =
   | "now-playing"
   | "now-playing-rose"
-  | "phone-album"
-  | "phone-calendar"
-  | "phone-camera"
-  | "phone-notes"
-  | "phone-instagram"
-  | "gingham-red"
-  | "gingham-blue"
-  | "recap-pop"
-  | "recap-night"
-  | "cute-pink"
-  | "cute-bear"
-  | "cute-frog"
-  | "cute-night"
   | "brutal-pop"
   | "brutal-mint"
   | "glass-aurora"

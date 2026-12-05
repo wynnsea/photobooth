@@ -976,7 +976,7 @@ function wrapTextLines(ctx: Ctx, text: string, maxWidth: number, maxLines = 4): 
   return kept;
 }
 
-/** Bubbles never sit over the date pill / "photobooth by wynnsea" line. */
+/** Bubbles never sit over the date pill / "photobooth.wynnsea.my.id" line. */
 const CHAT_BOTTOM_SAFE = 150;
 
 export const DEFAULT_CHAT_POS_1: CollagePoint = { x: 48, y: 385 };
@@ -2638,7 +2638,7 @@ export async function renderCollage(
   ctx.font = `500 18px ${font("sans")}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText("photobooth by wynnsea", COLLAGE_W / 2, COLLAGE_H - 34);
+  ctx.fillText("photobooth.wynnsea.my.id", COLLAGE_W / 2, COLLAGE_H - 34);
   ctx.restore();
 
   return canvas;

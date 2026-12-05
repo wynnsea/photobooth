@@ -22,9 +22,11 @@ const fredoka = Fredoka({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://photobooth.wynnsea.my.id"),
   title: "Photobooth by Wynnsea",
   description:
     "Photobooth online gratis dari Wynnsea: foto pakai kamera, pilih frame karakter chibi favoritmu, lalu download.",
+  alternates: { canonical: "/" },
 };
 
 export const viewport: Viewport = {

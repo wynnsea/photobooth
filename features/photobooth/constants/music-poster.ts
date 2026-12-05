@@ -37,3 +37,28 @@ export const MUSIC_DEFAULT_ARTIST = "Kamu & Bestie";
 export function isMusicPosterTheme(id: PosterThemeId): id is MusicPosterThemeId {
   return id === "now-playing" || id === "now-playing-rose";
 }
+
+/** Labels and defaults for the poster's text fields in the editor. */
+export interface PosterTextConfig {
+  titleLabel: string;
+  titleDefault: string;
+  titleMax: number;
+  /** Second text line (stored in `posterArtist`). */
+  subtitleLabel?: string;
+  subtitleDefault?: string;
+  /** Label for the "which photo is the main one" picker, if the design has one. */
+  coverLabel?: string;
+}
+
+/** Only the music posters have their own text fields; the other posters use the plain title. */
+export function getPosterTextConfig(id: PosterThemeId): PosterTextConfig | null {
+  if (!isMusicPosterTheme(id)) return null;
+  return {
+    titleLabel: "Judul lagu",
+    titleDefault: MUSIC_DEFAULT_TITLE,
+    titleMax: 32,
+    subtitleLabel: "Nama artis",
+    subtitleDefault: MUSIC_DEFAULT_ARTIST,
+    coverLabel: "Foto sampul (yang di tengah)",
+  };
+}

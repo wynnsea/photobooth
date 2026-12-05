@@ -1,8 +1,8 @@
 import { FILTER_MAP } from "../constants/filters";
-import type { CapturedShot, StripCustomization } from "../types/photobooth";
-import { drawImageCover, drawRoundedRectPath, loadImage } from "./canvas-renderer";
+import type { StripCustomization } from "../types/photobooth";
+import { drawImageCover, drawRoundedRectPath } from "./canvas-renderer";
 
-/** Shared bits for the photo-based story posters (music player, phone UIs, recap…). */
+/** Shared bits for the posters drawn straight from the photos (the music-player posters). */
 
 export type Ctx = CanvasRenderingContext2D;
 export type Photo = { img: HTMLImageElement; id: string } | null;
@@ -16,9 +16,6 @@ function cssFont(name: string): string {
 
 export const sans = (weight: number, size: number) =>
   `${weight} ${size}px ${cssFont("--font-inter-tight")}system-ui, sans-serif`;
-export const serif = (size: number) => `400 ${size}px ${cssFont("--font-young-serif")}Georgia, serif`;
-export const rounded = (weight: number, size: number) =>
-  `${weight} ${size}px ${cssFont("--font-fredoka")}ui-rounded, sans-serif`;
 
 /** Photo clipped to a rounded box, with the chosen filter and crop. */
 export function drawPhoto(
@@ -50,27 +47,4 @@ export function drawPhoto(
     ctx.fillRect(x, y, w, h);
   }
   ctx.restore();
-}
-
-/** Loads the photos and returns a picker that cycles from the chosen cover photo. */
-export async function loadPhotos(shots: (CapturedShot | null)[], coverIndex = 0) {
-  const real = shots.filter((s): s is CapturedShot => !!s);
-  const loaded: Photo[] = await Promise.all(real.map(async (s) => ({ img: await loadImage(s.dataUrl), id: s.id })));
-  const count = Math.max(1, loaded.length);
-  const cover = Math.min(Math.max(0, coverIndex), count - 1);
-  const pick = (offset: number): Photo => loaded[(cover + offset + count * 4) % count] ?? null;
-  return { pick, count: loaded.length };
-}
-
-export function newCanvas(w: number, h: number) {
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Could not initialize 2D canvas context.");
-  return { canvas, ctx };
-}
-
-export function setTracking(ctx: Ctx, px: number) {
-  if ("letterSpacing" in ctx) (ctx as Ctx & { letterSpacing: string }).letterSpacing = `${px}px`;
 }

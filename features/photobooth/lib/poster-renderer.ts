@@ -1456,7 +1456,7 @@ export async function renderPoster(
   ctx.font = `500 20px ${fontFamily("sans")}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText("photobooth by wynnsea", POSTER_W / 2, POSTER_H - 48);
+  ctx.fillText("photobooth.wynnsea.my.id", POSTER_W / 2, POSTER_H - 48);
   ctx.restore();
 
   return canvas;

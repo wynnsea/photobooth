@@ -1,15 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { LAYOUT_MAP } from "../constants/layouts";
 import { useCamera } from "../hooks/use-camera";
 import { useCaptureSession } from "../hooks/use-capture-session";
 import { useStripPreview } from "../hooks/use-strip-preview";
 import { MemorySessionStorageAdapter } from "../lib/storage-adapter";
-import type { TemplateDef } from "../lib/template-catalog";
 import type {
-  AppMode,
   BoothStage,
   LayoutId,
   SavedStripItem,
@@ -20,9 +18,7 @@ import { CaptureFilmstrip } from "./CaptureFilmstrip";
 import { GalleryDrawer } from "./GalleryDrawer";
 import { HeaderBar } from "./HeaderBar";
 import { HowToGuide } from "./HowToGuide";
-import { ModeChooser } from "./ModeChooser";
 import { Preloader } from "./Preloader";
-import { TemplateUpload } from "./TemplateUpload";
 import { PrivacyNoticeModal } from "./PrivacyNoticeModal";
 
 // The editor (frames, collage, stickers, mockups) is only needed after the
@@ -32,17 +28,6 @@ const CustomizeStudio = dynamic(() => import("./CustomizeStudio").then((m) => m.
   loading: () => (
     <div className="glass-card flex h-[60dvh] items-center justify-center rounded-[32px] text-sm font-semibold text-ink-soft lg:h-full">
       Menyiapkan studio…
-    </div>
-  ),
-});
-
-// Template-mode screens: loaded only when that mode is used.
-const TemplateEditor = dynamic(() => import("./TemplateEditor").then((m) => m.TemplateEditor), { ssr: false });
-const TemplateGallery = dynamic(() => import("./TemplateGallery").then((m) => m.TemplateGallery), {
-  ssr: false,
-  loading: () => (
-    <div className="glass-card flex h-[60dvh] items-center justify-center rounded-[32px] text-sm font-semibold text-ink-soft lg:h-full">
-      Memuat template…
     </div>
   ),
 });
@@ -58,19 +43,8 @@ function formatTodayStamp(): string {
 }
 
 export function PhotoboothApp() {
-  const [mode, setMode] = useState<AppMode>("home");
   const [stage, setStage] = useState<BoothStage>("capture");
-  const [template, setTemplate] = useState<TemplateDef | null>(null);
   const [booting, setBooting] = useState(true);
-
-  // Template mode has its own palette (see `html[data-mode="template"]` in globals.css).
-  // Set on <html> so portalled modals pick it up too.
-  useEffect(() => {
-    document.documentElement.dataset.mode = mode;
-    return () => {
-      delete document.documentElement.dataset.mode;
-    };
-  }, [mode]);
 
   // Preloader: wait for fonts (canvas text uses them) with a short minimum so it doesn't flash.
   useEffect(() => {
@@ -199,7 +173,7 @@ export function PhotoboothApp() {
     [activeLayout, sessionShotCount],
   );
 
-  const camera = useCamera(mode === "photobooth" && stage === "capture");
+  const camera = useCamera(stage === "capture");
 
   const capture = useCaptureSession({
     shotCount: sessionShotCount,
@@ -231,63 +205,6 @@ export function PhotoboothApp() {
       setCustomization((prev) => ({ ...prev, ...patch }));
     },
     [capture, customization.layoutId],
-  );
-
-  // ── Mode / template navigation ──
-  const goHome = useCallback(() => {
-    setIsDecorating(false);
-    setMode("home");
-  }, []);
-
-  // Photobooth and Template keep their own design settings, so a template never
-  // leaks into the Photobooth editor (and the other way round).
-  const designOwner = useRef<"photobooth" | "template">("photobooth");
-  const designSaved = useRef<Partial<Record<"photobooth" | "template", Partial<StripCustomization>>>>({});
-
-  const pickMode = useCallback(
-    (next: "photobooth" | "template") => {
-      setIsDecorating(false);
-      if (designOwner.current !== next) {
-        const c = customization;
-        designSaved.current[designOwner.current] = {
-          outputMode: c.outputMode,
-          layoutId: c.layoutId,
-          secondFrameId: c.secondFrameId,
-          posterThemeId: c.posterThemeId,
-          posterTitle: c.posterTitle,
-          posterArtist: c.posterArtist,
-          posterCoverIndex: c.posterCoverIndex,
-          decorations: c.decorations,
-        };
-        const restore = designSaved.current[next];
-        if (restore) updateCustomization(restore);
-        designOwner.current = next;
-      }
-      setMode(next);
-      if (next === "photobooth") setStage("capture");
-      else setStage(template ? "upload" : "templates");
-    },
-    [template, customization, updateCustomization],
-  );
-
-  const selectTemplate = useCallback(
-    (t: TemplateDef) => {
-      setTemplate(t);
-      updateCustomization({ ...t.preset, decorations: {}, posterCoverIndex: 0 });
-      setStage("upload");
-    },
-    [updateCustomization],
-  );
-
-  const uploadTemplatePhotos = useCallback(
-    async (files: FileList, startSlotIndex?: number) => {
-      const emptySlots = capture.shots.filter((s) => !s).length;
-      const images = Array.from(files).filter((f) => f.type.startsWith("image/")).length;
-      await capture.setShotsFromFiles(files, startSlotIndex);
-      // Picked enough photos in one go → straight to the editor.
-      if (startSlotIndex === undefined && emptySlots > 0 && images >= emptySlots) setStage("customize");
-    },
-    [capture],
   );
 
   const handleSelectLayout = useCallback(
@@ -361,8 +278,6 @@ export function PhotoboothApp() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [camera.status, capture, stage, isHelpOpen, isGalleryOpen, isPrivacyOpen]);
 
-  const canCustomize = capture.filledCount > 0;
-
   return (
     <div className="booth-backdrop relative flex h-dvh flex-col overflow-hidden">
       <div className="booth-waves" aria-hidden="true">
@@ -380,49 +295,15 @@ export function PhotoboothApp() {
       </div>
       <Preloader done={!booting} />
       <HeaderBar
-        mode={mode}
-        stage={stage}
-        onHome={goHome}
-        canUpload={!!template}
-        canCustomize={canCustomize}
         soundEnabled={soundEnabled}
         savedCount={savedStrips.length}
-        onChangeStage={(nextStage) => {
-          if (nextStage === "customize" && !canCustomize) return;
-          if (nextStage === "upload" && !template) return;
-          setIsDecorating(false);
-          setStage(nextStage);
-        }}
         onToggleSound={() => setSoundEnabled((prev) => !prev)}
         onOpenGallery={() => setIsGalleryOpen(true)}
         onOpenHelp={() => setIsHelpOpen(true)}
       />
 
-      <main
-        className={`relative mx-auto w-full max-w-7xl min-h-0 flex-1 overflow-y-auto overscroll-y-contain pb-8 lg:overflow-hidden lg:pb-6 ${
-          mode === "template" ? "px-4 pt-4 sm:px-8 sm:pt-5" : "px-3 pt-2.5 sm:px-6 sm:pt-3"
-        }`}
-      >
-        {mode === "home" ? (
-          <div key="home" className="animate-panel-in min-h-full">
-            <ModeChooser onPick={pickMode} />
-          </div>
-        ) : mode === "template" && stage === "templates" ? (
-          <div key="templates" className="animate-panel-in lg:h-full">
-            <TemplateGallery selectedId={template?.id ?? null} onSelect={selectTemplate} />
-          </div>
-        ) : mode === "template" && stage === "upload" && template ? (
-          <div key="upload" className="animate-panel-in py-1 lg:h-full lg:overflow-y-auto">
-            <TemplateUpload
-              template={template}
-              shots={capture.shots}
-              onUploadFiles={(files, idx) => void uploadTemplatePhotos(files, idx)}
-              onClearSlot={capture.clearSlot}
-              onChangeTemplate={() => setStage("templates")}
-              onContinue={() => setStage("customize")}
-            />
-          </div>
-        ) : mode === "photobooth" && stage === "capture" ? (
+      <main className="relative mx-auto w-full max-w-7xl min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-3 pb-8 pt-2.5 sm:px-6 sm:pt-3 lg:overflow-hidden lg:pb-6">
+        {stage === "capture" ? (
           <div key="capture" className="animate-panel-in grid grid-cols-1 gap-4 lg:h-full lg:grid-cols-12 lg:gap-5">
             <div className="lg:col-span-8 lg:min-h-0">
               <CameraStage
@@ -472,22 +353,6 @@ export function PhotoboothApp() {
                 onProceedToCustomize={() => setStage("customize")}
               />
             </div>
-          </div>
-        ) : mode === "template" && template ? (
-          <div key="template-edit" className="animate-panel-in lg:h-full">
-            <TemplateEditor
-              template={template}
-              shots={capture.shots}
-              previewUrl={stripPreview.previewUrl}
-              isRendering={stripPreview.isRendering}
-              customization={customization}
-              onUpdate={updateCustomization}
-              getFinalCanvas={stripPreview.getFinalCanvas}
-              onSaveDraft={() => handleSaveToGallery()}
-              onReplacePhoto={(files, slot) => void capture.setShotsFromFiles(files, slot)}
-              onBack={() => setStage("upload")}
-              onChangeTemplate={() => setStage("templates")}
-            />
           </div>
         ) : (
           <div key="customize" className="animate-panel-in lg:h-full">

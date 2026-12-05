@@ -399,7 +399,7 @@ export async function renderMusicPoster(
   if (customization.showBrandMark) {
     ctx.font = sans(500, 20);
     ctx.globalAlpha = 0.75;
-    ctx.fillText("photobooth by wynnsea", 540, 1860);
+    ctx.fillText("photobooth.wynnsea.my.id", 540, 1860);
   }
   ctx.restore();
 
